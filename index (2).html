@@ -409,7 +409,9 @@ table.tbl td.who small{display:block;direction:ltr;text-align:right;color:var(--
 .sub-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .sub-top h4{margin:0;font-size:13px;font-weight:600}
 .sub-top .st{margin-inline-start:auto}
-.card.sub.expiring{border-color:rgba(255,111,111,.45);background:linear-gradient(180deg,rgba(255,111,111,.09),rgba(255,111,111,.02))}
+.card.sub.sub-paid{border-color:rgba(62,230,164,.30)}
+.card.sub.sub-partial{border-color:rgba(245,201,94,.40);background:linear-gradient(180deg,rgba(245,201,94,.06),rgba(255,255,255,.008))}
+.card.sub.sub-unpaid{border-color:rgba(255,111,111,.48);background:linear-gradient(180deg,rgba(255,111,111,.09),rgba(255,111,111,.015))}
 .card.sub .sub-exp{display:inline-flex;margin:0 0 10px}
 .sub-amt{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:600;direction:ltr}
 .sub-amt small{font-size:11px;color:var(--dim2);font-family:'IBM Plex Sans Arabic',sans-serif;margin-inline-start:4px}
@@ -999,32 +1001,43 @@ function readTransit(rows) {
 }
 
 function readCash(rows) {
-  var out = { debt: 0, paid: 0, remaining: 0, toDebts: 0, toWork: 0, totalIn: 0, ok: false };
+  var out = { debt:0, paid:0, remaining:0, toDebts:0, toWork:0, totalIn:0, personal:0, inHand:0, debts:[], ledger:[], ok:false };
   if (!rows || !rows.length) return out;
-  var i, r;
   var has = function (row, v) { for (var j = 0; j < row.length; j++) { if (S(row[j]) === v) return true; } return false; };
-  var hdr = -1;
-  for (i = 0; i < rows.length; i++) { if (has(rows[i] || [], '\u0627\u0644\u0645\u0628\u0644\u063a \u0627\u0644\u0623\u0635\u0644\u064a')) { hdr = i; break; } }
-  if (hdr >= 0) {
-    for (i = hdr + 1; i < rows.length; i++) {
+  var i, r;
+  var sh = -1;
+  for (i = 0; i < rows.length; i++) { if (has(rows[i] || [], '\u0627\u0644\u0645\u0641\u0631\u0648\u0636 \u0641\u064a \u0625\u064a\u062f\u0643 \u062f\u0644\u0648\u0642\u062a\u064a')) { sh = i; break; } }
+  if (sh >= 0 && rows[sh + 1]) {
+    r = rows[sh + 1];
+    out.totalIn = num(r[0]); out.toWork = num(r[1]); out.toDebts = num(r[2]);
+    out.personal = num(r[3]); out.inHand = num(r[4]);
+  }
+  var dh = -1;
+  for (i = 0; i < rows.length; i++) { if (has(rows[i] || [], '\u0627\u0644\u0645\u0628\u0644\u063a \u0627\u0644\u0623\u0635\u0644\u064a')) { dh = i; break; } }
+  if (dh >= 0) {
+    for (i = dh + 1; i < rows.length; i++) {
       r = rows[i] || [];
-      if (S(r[6]) === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a') break;
-      if (!S(r[6])) continue;
-      out.debt += num(r[5]); out.paid += num(r[4]); out.remaining += num(r[3]);
+      var nm = S(r[0]);
+      if (!nm) continue;
+      if (nm === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a') break;
+      if (/^[\u0660-\u0669\d]\s*\)/.test(nm)) break;
+      var dv = num(r[1]), pv = num(r[2]), rv = num(r[3]);
+      out.debts.push({ name: nm, debt: dv, paid: pv, remaining: rv });
+      out.debt += dv; out.paid += pv; out.remaining += rv;
     }
   }
-  var mh = -1;
-  for (i = 0; i < rows.length; i++) { if (has(rows[i] || [], '\u0627\u0644\u0645\u0628\u0644\u063a \u0627\u0644\u062f\u0627\u062e\u0644')) { mh = i; break; } }
-  if (mh >= 0) {
-    for (i = mh + 1; i < rows.length; i++) {
+  var lh = -1;
+  for (i = 0; i < rows.length; i++) { var rr = rows[i] || []; if (S(rr[0]) === '\u0627\u0644\u062a\u0627\u0631\u064a\u062e' && has(rr, '\u0627\u0644\u0645\u0635\u062f\u0631')) { lh = i; break; } }
+  if (lh >= 0) {
+    for (i = lh + 1; i < rows.length; i++) {
       r = rows[i] || [];
-      if (S(r[5]) === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a' || S(r[6]) === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a') {
-        out.totalIn = num(r[4]); out.toDebts = num(r[2]); out.toWork = num(r[3]); break;
-      }
-      out.toDebts += num(r[2]); out.toWork += num(r[3]); out.totalIn += num(r[4]);
+      var d0 = S(r[0]);
+      if (!d0 || d0 === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a') continue;
+      if (!/\d/.test(d0)) continue;
+      out.ledger.push({ d: d0, src: S(r[1]), inAmt: num(r[2]), work: num(r[3]), debtAmt: num(r[4]), personal: num(r[5]), inHand: num(r[6]), note: S(r[7]) });
     }
   }
-  out.ok = !!(out.debt || out.paid || out.remaining || out.totalIn || out.toDebts || out.toWork);
+  out.ok = !!(out.debt || out.paid || out.remaining || out.totalIn || out.toDebts || out.toWork || out.inHand || out.ledger.length);
   return out;
 }
 
@@ -1377,6 +1390,14 @@ SEC.overview=function(C){
     '</div>'+
   '</div>'+
 
+  '<div class="card mt"><div class="card-head"><div><div class="cl">NET PROFIT</div><div class="ct">صافي الربح = كاش + بضاعة</div></div><div class="r"><span class="chip">الفترة المختارة</span></div></div>'+
+    '<div class="kpi-val" style="font-size:40px;color:'+(C.net<0?'#ff6f6f':'#3ee6a4')+'">'+signed(C.net)+'<small> ج</small></div>'+
+    '<div class="kpi-sub">صافي الربح كاش — نفس رقم الهيرو</div>'+
+    '<div class="kv mt">'+
+      '<div class="row"><span>بضاعة (أصول) <span class="chip" style="margin-inline-start:6px">لقطة حالية</span></span><b style="color:#f5c95e">'+N(C.stockValue)+' ج</b></div>'+
+      '<div class="row"><span>الإجمالي = كاش + بضاعة</span><b style="color:'+(C.netTotal<0?'#ff6f6f':'#3ee6a4')+'">'+signed(C.netTotal)+' ج</b></div>'+
+    '</div>'+
+    '<div class="note">شراء البضاعة مش مصروف تشغيلي — الفلوس بتتحول لمخزون، فبتتعرض هنا كأصل بدل ما تتخصم من الربح. البضاعة لقطة حالية ومش بتتبع فلتر التاريخ.'+(C.stockBuys?' مشتريات بضاعة في الفترة: <b>'+N(C.stockBuys)+' ج</b> (مش مخصومة).':'')+'</div></div>'+
   (C.days<=2 && C.total<3 ? '<div class="card flat" style="display:flex;align-items:center;gap:12px;padding:11px 16px;margin-top:12px;flex-wrap:wrap"><span class="chip warn">فترة صغيرة</span><span style="font-size:12.5px;color:#8e9cad">النهاردة فيها <b style="color:#e9eff6">'+N(C.total)+'</b> أوردر و<b style="color:#e9eff6">'+N(C.delivered.n)+'</b> تسليم — الأرقام الكبيرة بتبان على مدى أوسع.</span><button class="btn-month" style="margin-inline-start:auto;font:inherit;font-size:12px;font-weight:600;color:#04120c;background:#3ee6a4;border:0;border-radius:9px;padding:7px 14px;cursor:pointer">شوف الشهر كله</button></div>' : '')+
   '<div class="grid g6 mt">'+
     kpi('ORDERS',N(C.total),'أوردر دخل الفترة',deltaHTML(C.total,C.prev.orders),spOrders,'#5b9dff',true)+
@@ -1682,23 +1703,43 @@ SEC.profit=function(C){
 };
 
 SEC.cashflow=function(C){
-  const k=D.cash||{debt:0,paid:0,remaining:0,toDebts:0,toWork:0,totalIn:0,ok:false};
-  const ratio=k.debt?k.paid/k.debt:0;
-  const kpi=(cl,val,sub,color)=>'<div class="kpi card"><div class="kpi-top"><span class="cl">'+cl+'</span></div><div class="kpi-val" style="color:'+(color||'#e9eff6')+'">'+val+'</div><div class="kpi-sub">'+sub+'</div></div>';
+  const k=D.cash||{};
+  const debts=k.debts||[];
+  const inHand=k.inHand||0;
+  const totalRatio=k.debt?k.paid/k.debt:0;
+  const row=(lbl,val,color)=>'<div class="row"><span>'+lbl+'</span><b style="color:'+(color||'#e9eff6')+'">'+N(val)+' ج</b></div>';
+  const bars=debts.length?debts.map(d=>{
+    const p=d.debt?d.paid/d.debt:0;
+    return '<div style="margin-bottom:16px">'+
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="font-size:13px">'+esc(d.name)+'</b>'+
+      '<span class="chip" style="margin-inline-start:auto">سداد <b class="num">'+P(p)+'</b></span></div>'+
+      '<div class="g-bar" style="margin:0 0 7px"><i style="width:'+(p*100).toFixed(1)+'%;background:linear-gradient(90deg,#5b9dff44,#5b9dff)"></i></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#8e9cad">'+
+        '<span>الأصل <b class="num" style="color:#e9eff6">'+N(d.debt)+'</b></span>'+
+        '<span>مدفوع <b class="num" style="color:#3ee6a4">'+N(d.paid)+'</b></span>'+
+        '<span>متبقي <b class="num" style="color:#ff6f6f">'+N(d.remaining)+'</b></span>'+
+      '</div></div>';
+  }).join(''):'<div class="note">مفيش سطور ديون متقروءة من التاب.</div>';
   return '<section class="section" id="sec-cashflow">'+
-  '<div class="sec-head"><div class="sec-num">05</div><div class="sec-titles"><h2>الكاش فلو</h2><p>تاب الكاش فلو · الديون وحركة الكاش — إجماليات بس، من غير أسماء</p></div>'+
-    '<div class="sec-meta"><span class="chip '+(k.ok?'good':'')+'">'+(k.ok?'مقروء من الشيت':'مش متقري')+'</span><span class="chip">نسبة السداد <b>'+P(ratio)+'</b></span></div></div>'+
-  '<div class="grid g4">'+
-    kpi('TOTAL DEBT',N(k.debt),'إجمالي الدين','#ff9f45')+
-    kpi('PAID',N(k.paid),'إجمالي المدفوع','#3ee6a4')+
-    kpi('REMAINING',N(k.remaining),'إجمالي المتبقي','#ff6f6f')+
-    kpi('REPAY RATE',P(ratio),'نسبة السداد الكلية','#5b9dff')+
+  '<div class="sec-head"><div class="sec-num">05</div><div class="sec-titles"><h2>الكاش فلو</h2><p>تاب الكاش فلو · المفروض في إيدك والديون — إجماليات بس</p></div>'+
+    '<div class="sec-meta"><span class="chip '+(k.ok?'good':'')+'">'+(k.ok?'مقروء من الشيت':'مش متقري')+'</span><span class="chip">نسبة السداد <b>'+P(totalRatio)+'</b></span><span class="chip">إجمالي الدين <b>'+N(k.debt||0)+' ج</b></span></div></div>'+
+  '<div class="grid g21">'+
+    '<div class="card"><div class="card-head"><div><div class="cl">IN HAND</div><div class="ct">المفروض في إيدك دلوقتي</div></div></div>'+
+      '<div class="kpi-val" style="font-size:44px;color:'+(inHand<0?'#ff6f6f':'#3ee6a4')+'">'+N(inHand)+'<small> ج</small></div>'+
+      '<div class="kv mt">'+
+        row('إجمالي اللي دخل',k.totalIn||0,'#5b9dff')+
+        row('اللي راح للشغل',k.toWork||0,'#3ee6a4')+
+        row('اللي اتدفع دين',k.toDebts||0,'#ff9f45')+
+        row('مصاريف شخصية',k.personal||0,'#a78bfa')+
+      '</div>'+
+      '<div class="note">«في إيدي» = الداخل − للشغل − للدين − مصروف شخصي. محسوبة في الشيت، والصفحة بتقراها زي ما هي.</div></div>'+
+    '<div class="card"><div class="card-head"><div><div class="cl">DEBTS</div><div class="ct">الديون — المدفوع والمتبقي</div></div></div>'+
+      bars+
+      '<div class="kv mt"><div class="row"><span>إجمالي الدين</span><b style="color:#ff9f45">'+N(k.debt||0)+' ج</b></div>'+
+      '<div class="row"><span>إجمالي المدفوع</span><b style="color:#3ee6a4">'+N(k.paid||0)+' ج</b></div>'+
+      '<div class="row"><span>إجمالي المتبقي</span><b style="color:#ff6f6f">'+N(k.remaining||0)+' ج</b></div></div></div>'+
   '</div>'+
-  '<div class="card mt"><div class="card-head"><div><div class="cl">CASH MOVEMENT</div><div class="ct">اللي دخل واتوزّع — من حركة الكاش</div></div><div class="r num" style="font-size:11.5px;color:#5d6b7b">إجمالي الداخل '+N(k.totalIn)+' ج</div></div>'+
-    '<div class="kv"><div class="row"><span>راح للديون</span><b style="color:#ff9f45">'+N(k.toDebts)+' ج</b></div>'+
-    '<div class="row"><span>راح للشغل</span><b style="color:#3ee6a4">'+N(k.toWork)+' ج</b></div></div>'+
-    (k.ok?'<div class="note">التوزيع ٥٠٪ شغل و٥٠٪ ديون. الصفحة بتعرض الإجماليات بس — الأسماء والدفعات في الشيت.</div>':'<div class="note">تاب «الكاش فلو» مش متقري أو فاضي — الأرقام صفر لحد ما يتكتب فيه، وباقي الصفحة شغالة عادي.</div>')+
-  '</div>'+
+  (k.ok?'':'<div class="card mt"><div class="note">تاب «الكاش فلو» مش متقري أو فاضي — الأرقام صفر لحد ما يتكتب فيه، وباقي الصفحة شغالة عادي.</div></div>')+
   '</section>';
 };
 
@@ -1743,9 +1784,13 @@ SEC.subs=function(C){
     const pct=s.amt?Math.min(1,s.paid/s.amt):0;
     const toIso=isoOf(s.to);
     const dl=/^\d{4}-\d{2}-\d{2}$/.test(toIso)?diffDays(TODAY,toIso):null;
-    const unpaid=/مش مدفوع|غير مدفوع|لم يتم الدفع|مأجل/.test(String(s.st));
+    const stTxt=String(s.st||'');
+    const state=/مش مدفوع|غير مدفوع|لم يتم الدفع/.test(stTxt)?'unpaid'
+      :(/جزئي|جزائي|جزا|باقي|متبقي/.test(stTxt)?'partial'
+      :(/مدفوع/.test(stTxt)?'paid':(s.left>0?'partial':'paid')));
+    const chipCls=state==='paid'?'good':(state==='partial'?'warn':'bad');
     const soon=dl!==null&&dl<=7;
-    return '<div class="card sub'+(soon?' expiring':'')+'"><div class="sub-top"><h4>'+esc(s.plan)+'</h4><span class="st chip '+(unpaid?'warn':(s.left>0?'warn':'good'))+'">'+esc(s.st)+'</span></div>'+
+    return '<div class="card sub sub-'+state+'"><div class="sub-top"><h4>'+esc(s.plan)+'</h4><span class="st chip '+chipCls+'">'+esc(s.st)+'</span></div>'+
       (soon?'<span class="chip bad sub-exp">'+(dl<0?'انتهى من '+N(Math.abs(dl))+' يوم':'بينتهي خلال '+N(dl)+' يوم')+'</span>':'')+
       '<div style="display:flex;align-items:center;gap:14px"><div class="sub-amt">'+N(s.amt)+'<small>ج</small></div>'+
       '<div style="margin-inline-start:auto">'+ringSVG(pct,'#3ee6a4',58,P(pct))+'</div></div>'+
@@ -1885,7 +1930,9 @@ function compute(from,to){
   const adsTransfers=sum(D.expenses.filter(e=>inR(e.d)&&String(e.ty).trim()==='إعلانات'),e=>e.amt);
   const adsSpend=adsAuto+adsManual;
   const conv=sum(adsRows,a=>a.cv);
-  const otherExp=sum(D.expenses.filter(e=>inR(e.d)&&String(e.ty).indexOf('إعلان')<0),e=>e.amt);
+  const isStockBuy=e=>/بضاعة|مخزون|توريد/.test(String(e.ty||''));
+  const stockBuys=sum(D.expenses.filter(e=>inR(e.d)&&isStockBuy(e)),e=>e.amt);
+  const otherExp=sum(D.expenses.filter(e=>inR(e.d)&&String(e.ty).indexOf('إعلان')<0&&!isStockBuy(e)),e=>e.amt);
   const subsIn=D.subs.filter(s=>{const p=(s.from||'').split('/');if(p.length!==3)return false;const d=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0');return inR(d);});
   const shipOf=o=>outShip(o.g);
   const shipCost=sum(del.filter(o=>shipOf(o)!==null),o=>shipOf(o));
@@ -1984,7 +2031,7 @@ function compute(from,to){
     delivered:{n:del.length,v:revenue},returned:{n:ret.length,v:sum(ret,o=>o.p)},
     shipped:{n:shp.length,v:sum(shp,o=>o.p)},postponed:{n:post.length},none:{n:none.length},
     decided,deliverRate:decided?del.length/decided:0,returnRate:decided?ret.length/decided:0,
-    revenue,productCost,adsAuto,adsManual,adsSpend,conv,otherExp,net,margin,basis,
+    revenue,productCost,adsAuto,adsManual,adsSpend,conv,otherExp,stockBuys,net,netTotal:net+stockValue,margin,basis,
     shipCost,shipUnknown,shipUnknownVal,retCost,retShipUnknown,shipDiff,adsTransfers,unitCost,codFee,productCostUnknown,
     spendTotal:productCost+adsSpend+otherExp+shipCost+retCost+codFee,
     costPerOrder:total?adsSpend/total:0,costPerDelivered:del.length?adsSpend/del.length:0,
@@ -2401,7 +2448,8 @@ function goalData(){
   const isTransfer=e=>String(e.ty||'').trim()==='إعلانات';
   const ads=(D.ads||[]).filter(a=>inWin(a.d)).reduce((s,a)=>s+a.sp,0)+
             (D.expenses||[]).filter(e=>inWin(e.d)&&isAds(e)&&!isTransfer(e)).reduce((s,e)=>s+e.amt,0);
-  const oth=(D.expenses||[]).filter(e=>inWin(e.d)&&!isAds(e)&&!isTransfer(e)).reduce((s,e)=>s+e.amt,0);
+  const isStock=e=>/بضاعة|مخزون|توريد/.test(String((e&&e.ty)||''));
+  const oth=(D.expenses||[]).filter(e=>inWin(e.d)&&!isAds(e)&&!isTransfer(e)&&!isStock(e)).reduce((s,e)=>s+e.amt,0);
   const subsEnd=x=>{const p=String(x.to||'').split('/');return p.length===3?p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0'):'';};
   const subsUnpaid=x=>/مش مدفوع|غير مدفوع|لم يتم الدفع|مأجل/.test(String(x.st||''));
   const subs=(D.subs||[]).filter(x=>{
@@ -2414,10 +2462,12 @@ function goalData(){
   const shipUnknown=del.filter(o=>shipOfG(o)===null).length;
   const retc=all.filter(o=>o.s==='returned'&&o.d>=st).reduce((s,o)=>s+(retShip(o.g)||0),0);
   const cod=rev*SHIP_COD;
-  const net=rev+subs-prod-ads-oth-ship-retc-cod;
+  const cash=rev-prod-ads-oth-ship-retc-cod;
+  const stock=(D.inv||[]).filter(i=>i.bal>0||i.val>0).reduce((a,b)=>a+(b.val||0),0);
+  const net=cash+stock;
   const c=D.cash||{};
   const debt=c.debt||0, rem=c.remaining||0;
-  return {rev,prod,ads,oth,subs,net,debt,rem,paid:Math.max(0,debt-rem),delivered:del.length,ship,retc,shipUnknown,cod};
+  return {rev,prod,ads,oth,subs,cash,stock,net,debt,rem,paid:Math.max(0,debt-rem),delivered:del.length,ship,retc,shipUnknown,cod};
 }
 function goalCard(label,val,target,color,sub,tip){
   const pct=target>0?Math.max(0,Math.min(1,val/target)):0;
@@ -2438,8 +2488,20 @@ function renderGoals(){
       g.delivered+' أوردر مسلّم من خط البداية ('+shortDate(START||TODAY)+') = '+N(g.rev)+' ج')+
     goalCard('تسديد الدين',g.paid,g.debt||1,'#5b9dff','اتسدد '+N(g.paid)+' · الباقي '+N(g.rem),
       'إجمالي الدين '+N(g.debt)+' ج · اتسدد '+N(g.paid)+' · الباقي '+N(g.rem))+
-    goalCard('صافي ربح ٢٠٢٧',g.net,S3,'#f5c95e','فاضل '+N(Math.max(0,S3-g.net))+' · الهامش '+(margin==null?'—':P(margin)),
-      'إيراد مسلّم '+N(g.rev)+' + اشتراكات '+N(g.subs)+' − تكلفة منتج '+N(g.prod)+' − إعلانات '+N(g.ads)+' − شحن '+N(g.ship)+' − مرتجع '+N(g.retc)+' − تحصيل '+N(g.cod)+' − مصروفات '+N(g.oth)+' = '+signed(g.net)+' ج'+(g.shipUnknown?' · '+g.shipUnknown+' أوردر مسلّم شحنه غير معروف (مش محسوب)':''));
+    (function(){
+      const pct=S3>0?Math.max(0,Math.min(1,g.net/S3)):0;
+      const inHand=(D.cash&&D.cash.inHand)||0;
+      const line=(lbl,val,color)=>'<div style="display:flex;justify-content:space-between;gap:6px;font-size:10.5px;margin-top:3px"><span style="color:var(--dim2)">'+lbl+'</span><b class="num" style="color:'+color+'">'+signed(val)+' ج</b></div>';
+      return '<div class="goal" title="'+esc('اشتراكات '+N(g.subs)+' + ربح صافي '+signed(g.cash)+' + بضاعة '+N(g.stock)+' = '+signed(g.net)+' ج · إيراد مسلّم '+N(g.rev)+' − منتج '+N(g.prod)+' − إعلانات '+N(g.ads)+' − شحن '+N(g.ship)+' − مرتجع '+N(g.retc)+' − تحصيل '+N(g.cod)+' − مصروفات '+N(g.oth)+(g.shipUnknown?' · '+g.shipUnknown+' أوردر شحنه غير معروف':''))+'">'+
+        '<div class="g-top"><span class="g-lab">صافي ربح ٢٠٢٧</span><span class="g-pct" style="color:#f5c95e">'+P(pct)+'</span></div>'+
+        '<div class="g-bar"><i style="width:'+(pct*100).toFixed(1)+'%;background:linear-gradient(90deg,#f5c95e44,#f5c95e)"></i></div>'+
+        '<div class="g-bot"><span class="g-val" style="color:#fff">'+signed(g.net)+'</span><span class="g-sub">فاضل '+N(Math.max(0,S3-g.net))+'</span></div>'+
+        line('اشتراكات',g.subs,'#3ee6a4')+
+        line('ربح صافي (كاش)',g.cash,'#e9eff6')+
+        line('أصول / بضاعة',g.stock,'#f5c95e')+
+        '<div style="font-size:9.5px;color:var(--dim2);margin-top:5px;border-top:1px solid var(--line);padding-top:4px">كاش في إيدك دلوقتي: <b class="num" style="color:#e9eff6">'+N(inHand)+' ج</b></div>'+
+      '</div>';
+    })();
   const h=(document.querySelector('.topbar')||{}).offsetHeight||78;
   document.documentElement.style.setProperty('--headH',h+'px');
 }

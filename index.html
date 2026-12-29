@@ -677,7 +677,7 @@ function readAll(ss) {
     expenses: readExpenses(ss),
     inv: readInv(ss),
     moves: readMoves(ss),
-    offerCosts: readOfferCosts(ss),
+    offerCosts: (function(){var a=readOfferCosts(ss),b=readPkgCosts(ss);if(!b.length)return a;var m={};b.forEach(function(x){m[x.name]=x;});a.forEach(function(x){if(m[x.name]===undefined)m[x.name]=x;});return Object.keys(m).map(function(k){return m[k];});})(),
     subs: readSubs(ss),
     capi: readCapi(ss),
     due: readDue(ss),
@@ -801,13 +801,81 @@ function readMoves(ss) {
 }
 
 function readOfferCosts(ss) {
+  /* offer table is located by its header names, so moving/adding columns does not break it.
+     cost column: any header containing «تكلفة المنتج» (e.g. «تكلفة المنتج (جنيه)»). */
   var rows = tab(ss, 'مخزون');
   var out = [];
+  var hdr = -1, cName = -1, cCost = -1;
   for (var i = 0; i < rows.length; i++) {
-    var r = rows[i];
-    if (!r || !S(r[9]) || S(r[9]) === 'العرض' || !(num(r[14]) > 0)) continue;
-    out.push({ name: S(r[9]), boxes: [r[10], r[11], r[12], r[13]], cost: num(r[14]), done: num(r[17]) });
+    var r = rows[i] || [];
+    var nm = -1, cs = -1;
+    for (var j = 0; j < r.length; j++) {
+      var v = S(r[j]);
+      if (v === 'العرض') nm = j;
+      if (v.indexOf('تكلفة المنتج') >= 0) cs = j;
+    }
+    if (nm >= 0 && cs >= 0) { hdr = i; cName = nm; cCost = cs; break; }
   }
+  if (hdr < 0) return out;
+  for (var i = hdr + 1; i < rows.length; i++) {
+    var r = rows[i] || [];
+    var name = S(r[cName]);
+    if (!name || name === 'العرض') continue;
+    var cost = num(r[cCost]);
+    if (!(cost > 0)) continue;
+    out.push({ name: name, boxes: [r[cName + 1], r[cName + 2], r[cName + 3], r[cName + 4]], cost: cost, done: 0 });
+  }
+  return out;
+}
+
+function readPkgCosts(ss) {
+  /* new inventory model: (باقة × منتج × كمية) — cost = Σ qty × unit price.
+     Reads only if that table exists; otherwise returns []. */
+  var rows = tab(ss, 'مخزون');
+  var priceOf = {};
+  var i, j, r;
+  var itemHdr = -1, cItem = -1, cPrice = -1;
+  for (i = 0; i < rows.length; i++) {
+    r = rows[i] || [];
+    var it = -1, pr = -1;
+    for (j = 0; j < r.length; j++) {
+      var v = S(r[j]);
+      if (v === 'الصنف') it = j;
+      if (v.indexOf('سعر') >= 0 && v.indexOf('الوحدة') >= 0) pr = j;
+    }
+    if (it >= 0 && pr >= 0) { itemHdr = i; cItem = it; cPrice = pr; break; }
+  }
+  if (itemHdr >= 0) {
+    for (i = itemHdr + 1; i < rows.length; i++) {
+      r = rows[i] || [];
+      var nm = S(r[cItem]), pv = num(r[cPrice]);
+      if (!nm || nm === 'الصنف' || !(pv > 0)) continue;
+      if (priceOf[nm] === undefined) priceOf[nm] = pv;
+    }
+  }
+  var out = [];
+  var bHdr = -1, cPkg = -1, cProd = -1, cQty = -1;
+  for (i = 0; i < rows.length; i++) {
+    r = rows[i] || [];
+    var pk = -1, pd = -1, qt = -1;
+    for (j = 0; j < r.length; j++) {
+      var v2 = S(r[j]);
+      if (v2 === 'الباقة') pk = j;
+      if (v2 === 'المنتج') pd = j;
+      if (v2 === 'الكمية') qt = j;
+    }
+    if (pk >= 0 && pd >= 0 && qt >= 0) { bHdr = i; cPkg = pk; cProd = pd; cQty = qt; break; }
+  }
+  if (bHdr < 0) return out;
+  var sums = {};
+  for (i = bHdr + 1; i < rows.length; i++) {
+    r = rows[i] || [];
+    var pkg = S(r[cPkg]), prod = S(r[cProd]), qty = num(r[cQty]);
+    if (!pkg || !prod || !(qty > 0)) continue;
+    if (priceOf[prod] === undefined) continue;
+    sums[pkg] = (sums[pkg] || 0) + qty * priceOf[prod];
+  }
+  Object.keys(sums).forEach(function (k) { out.push({ name: k, boxes: [], cost: Math.round(sums[k] * 100) / 100, done: 0 }); });
   return out;
 }
 
@@ -1559,7 +1627,7 @@ SEC.profit=function(C){
   const maxMix=Math.max.apply(null,spendMix.map(x=>x.v).concat([1]));
   return '<section class="section" id="sec-profit">'+
   '<div class="sec-head"><div class="sec-num">04</div><div class="sec-titles"><h2>الربحية والمصروفات</h2><p>تاب مصروفات + orders + إعلانات · الحساب على التسليمات الفعلية</p></div>'+
-    '<div class="sec-meta"><span class="chip '+(C.net<0?'bad':'good')+'">الصافي <b>'+signed(C.net)+' ج</b></span><span class="chip">هامش <b>'+P(C.margin)+'</b></span><span class="chip">صافي المبيعات بس <b>'+signed(C.net-C.subsPaid)+' ج</b></span><span class="chip">شحن <b>'+N(C.shipCost+C.retCost)+' ج</b></span>'+(C.shipUnknown?'<span class="chip bad">'+C.shipUnknown+' أوردر شحنه غير معروف</span>':'')+'</div></div>'+
+    '<div class="sec-meta"><span class="chip '+(C.net<0?'bad':'good')+'">الصافي <b>'+signed(C.net)+' ج</b></span><span class="chip">هامش <b>'+P(C.margin)+'</b></span><span class="chip">صافي المبيعات بس <b>'+signed(C.net-C.subsPaid)+' ج</b></span><span class="chip">شحن <b>'+N(C.shipCost+C.retCost)+' ج</b></span>'+(C.productCostUnknown?'<span class="chip bad">'+C.productCostUnknown+' أوردر تكلفة منتجه غير معروفة</span>':'')+(C.shipUnknown?'<span class="chip bad">'+C.shipUnknown+' أوردر شحنه غير معروف</span>':'')+'</div></div>'+
   '<div class="grid g21">'+
     '<div class="card"><div class="card-head"><div><div class="cl">P&amp;L WATERFALL</div><div class="ct">من الإيراد المسلّم للصافي</div></div>'+
       '<div class="r legend"><span><i style="background:#3ee6a4"></i>داخل</span><span><i style="background:#ff6f6f"></i>خارج</span></div></div>'+
@@ -1791,8 +1859,9 @@ function compute(from,to){
   const revenue=sum(del,o=>o.p);
   const decided=del.length+ret.length;
   const offerCostMap={};(D.offerCosts||[]).forEach(x=>{offerCostMap[x.name]=x.cost;});
-  const unitCost=o=>offerCostMap[o.o]!==undefined?offerCostMap[o.o]:(COST[o.o]||0);
-  const productCost=sum(del,unitCost);
+  const unitCost=o=>offerCostMap[o.o]!==undefined?offerCostMap[o.o]:null;
+  const productCost=sum(del.filter(o=>unitCost(o)!==null),unitCost);
+  const productCostUnknown=del.filter(o=>unitCost(o)===null).length;
 
   const adsRows=D.ads.filter(a=>inR(a.d));
   const adsAuto=sum(adsRows,a=>a.sp);
@@ -1900,7 +1969,7 @@ function compute(from,to){
     shipped:{n:shp.length,v:sum(shp,o=>o.p)},postponed:{n:post.length},none:{n:none.length},
     decided,deliverRate:decided?del.length/decided:0,returnRate:decided?ret.length/decided:0,
     revenue,productCost,adsAuto,adsManual,adsSpend,conv,otherExp,net,margin,basis,
-    shipCost,shipUnknown,shipUnknownVal,retCost,retShipUnknown,shipDiff,adsTransfers,unitCost,codFee,
+    shipCost,shipUnknown,shipUnknownVal,retCost,retShipUnknown,shipDiff,adsTransfers,unitCost,codFee,productCostUnknown,
     spendTotal:productCost+adsSpend+otherExp+shipCost+retCost+codFee,
     costPerOrder:total?adsSpend/total:0,costPerDelivered:del.length?adsSpend/del.length:0,
     subsIn,subsPaid,subsAmt,
@@ -2311,7 +2380,7 @@ function goalData(){
   const del=all.filter(o=>o.s==='delivered'&&o.d>=st);
   const rev=del.reduce((s,o)=>s+o.p,0);
   const ocm={};(D.offerCosts||[]).forEach(x=>{ocm[x.name]=x.cost;});
-  const prod=del.reduce((s,o)=>s+(ocm[o.o]!==undefined?ocm[o.o]:(COST[o.o]||0)),0);
+  const prod=del.reduce((s,o)=>s+(ocm[o.o]!==undefined?ocm[o.o]:0),0);
   const inWin=d=>!st||!d||d>=st;
   const isAds=e=>String(e.ty||'').indexOf('إعلان')>=0&&String(e.ty).trim()!=='إعلانات';
   const isTransfer=e=>String(e.ty||'').trim()==='إعلانات';

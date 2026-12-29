@@ -1801,18 +1801,20 @@ function compute(from,to){
   const conv=sum(adsRows,a=>a.cv);
   const otherExp=sum(D.expenses.filter(e=>inR(e.d)&&String(e.ty).indexOf('إعلان')<0),e=>e.amt);
   const subsIn=D.subs.filter(s=>{const p=(s.from||'').split('/');if(p.length!==3)return false;const d=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0');return inR(d);});
-  const shipOf=o=>o.sc===null||o.sc===undefined?null:o.sc;
+  const shipOf=o=>outShip(o.g);
   const shipCost=sum(del.filter(o=>shipOf(o)!==null),o=>shipOf(o));
   const shipUnknown=del.filter(o=>shipOf(o)===null).length;
   const shipUnknownVal=sum(del.filter(o=>shipOf(o)===null),o=>o.p);
-  const retCost=sum(ret.filter(o=>o.rc!==null&&o.rc!==undefined),o=>o.rc);
-  const retShipUnknown=ret.filter(o=>o.rc===null||o.rc===undefined).length;
+  const retOf=o=>retShip(o.g);
+  const retCost=sum(ret.filter(o=>retOf(o)!==null),o=>retOf(o));
+  const retShipUnknown=ret.filter(o=>retOf(o)===null).length;
   const SHIP_COLLECT=70;
   const shipDiff=sum(del.filter(o=>shipOf(o)!==null),o=>shipOf(o)-SHIP_COLLECT);
+  const codFee=revenue*SHIP_COD;
   const subsPaid=sum(subsIn,s=>s.paid);
   const subsAmt=sum(subsIn,s=>s.amt);
   const basis=revenue+subsPaid;
-  const net=basis-productCost-adsSpend-otherExp-shipCost-retCost;
+  const net=basis-productCost-adsSpend-otherExp-shipCost-retCost-codFee;
   const margin=basis?net/basis:0;
 
   /* daily / monthly series */
@@ -1897,8 +1899,8 @@ function compute(from,to){
     shipped:{n:shp.length,v:sum(shp,o=>o.p)},postponed:{n:post.length},none:{n:none.length},
     decided,deliverRate:decided?del.length/decided:0,returnRate:decided?ret.length/decided:0,
     revenue,productCost,adsAuto,adsManual,adsSpend,conv,otherExp,net,margin,basis,
-    shipCost,shipUnknown,shipUnknownVal,retCost,retShipUnknown,shipDiff,adsTransfers,unitCost,
-    spendTotal:productCost+adsSpend+otherExp+shipCost+retCost,
+    shipCost,shipUnknown,shipUnknownVal,retCost,retShipUnknown,shipDiff,adsTransfers,unitCost,codFee,
+    spendTotal:productCost+adsSpend+otherExp+shipCost+retCost+codFee,
     costPerOrder:total?adsSpend/total:0,costPerDelivered:del.length?adsSpend/del.length:0,
     subsIn,subsPaid,subsAmt,
     daily,months,offers,govs,channels,heat,adsDaily,
@@ -1915,6 +1917,7 @@ function compute(from,to){
       {label:'إعلانات',value:-adsSpend,kind:'sub'},
       {label:'تكلفة الشحن',value:-shipCost,kind:'sub'},
       {label:'تكلفة المرتجع',value:-retCost,kind:'sub'},
+      {label:'رسوم التحصيل',value:-codFee,kind:'sub'},
       {label:'مصروفات تانية',value:-otherExp,kind:'sub'},
       {label:'الصافي',value:net,kind:'total'}
     ]
@@ -2276,6 +2279,29 @@ function initInventory(){
   if(!MOV.shown)MOV.shown=ordStep();
   movPaint();
 }
+
+/* ================= shipping tariff (computed in the page from the governorate) ================= */
+const SHIP_OUT={cairo:94.05,delta:106.59,u1:125.40,luxor:137.94,u2:137,far:225};
+const SHIP_RET={cairo:95.93,alex:84.65,delta:95.93,u1:112.86,other:96.50};
+const SHIP_COD=0.0114;
+const SHIP_DELTA=['الشرقية','الغربية','الدقهلية','القليوبية','البحيرة','دمياط','الإسماعيلية','كفر الشيخ','بورسعيد','المنوفية'];
+const SHIP_U1=['أسيوط','الفيوم','المنيا','قنا'];
+const SHIP_LUXOR=['الأقصر','جنوب سيناء'];
+const SHIP_U2=['بني سويف','سوهاج'];
+const SHIP_FAR=['مطروح','الوادي الجديد','البحر الأحمر','شمال سيناء'];
+function shipZone(g){
+  if(!g||g==='غير محدد')return null;
+  if(g==='القاهرة'||g==='الجيزة')return 'cairo';
+  if(g==='الإسكندرية')return 'alex';
+  if(SHIP_DELTA.indexOf(g)>=0)return 'delta';
+  if(SHIP_U1.indexOf(g)>=0)return 'u1';
+  if(SHIP_LUXOR.indexOf(g)>=0)return 'luxor';
+  if(SHIP_U2.indexOf(g)>=0)return 'u2';
+  if(SHIP_FAR.indexOf(g)>=0)return 'far';
+  return null;
+}
+function outShip(g){const z=shipZone(g);if(!z)return null;if(z==='cairo'||z==='alex')return SHIP_OUT.cairo;return SHIP_OUT[z];}
+function retShip(g){const z=shipZone(g);if(!z)return null;if(z==='alex')return SHIP_RET.alex;if(z==='u1')return SHIP_RET.u1;if(z==='cairo'||z==='delta')return SHIP_RET.cairo;return SHIP_RET.other;}
 
 /* ================= goals: cumulative from the start line, ignores the page filter ================= */
 function goalData(){

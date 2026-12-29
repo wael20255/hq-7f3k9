@@ -1955,12 +1955,13 @@ function ordWriteURL(){
 function initOrders(){
   const root=document.getElementById('ordExplorer'); if(!root)return;
   if(!ORD.inited){ORD.inited=true;try{ordReadURL();}catch(e){}}
-  if(!ORD.from||!ORD.to){
-    ORD.from=state.from;ORD.to=state.to;
+  if(ORD.sig!==state.from+'|'+state.to){ORD.from=state.from;ORD.to=state.to;ORD.shown=ordStep();ORD.autoWide=false;}
+  ORD.sig=state.from+'|'+state.to;
+  if(!ORD.from||!ORD.to){ORD.from=state.from;ORD.to=state.to;}
+  if(!ORD.widened){
+    ORD.widened=true;
     if(ORD.from===TODAY&&ORD.to===TODAY&&!ordAll().some(o=>o.d===TODAY)){ORD.from=addDays(TODAY,-6);ORD.autoWide=true;}
   }
-  if(ORD.sig!==state.from+'|'+state.to){ORD.from=state.from;ORD.to=state.to;ORD.shown=ordStep();}
-  ORD.sig=state.from+'|'+state.to;
   if(!ORD.shown)ORD.shown=ordStep();
   const q=document.getElementById('ordQ'),qx=document.getElementById('ordQx');
   const of=document.getElementById('ordOffer'),gv=document.getElementById('ordGov');

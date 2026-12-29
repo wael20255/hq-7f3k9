@@ -1567,8 +1567,9 @@ SEC.profit=function(C){
       '<div class="row"><span>تكلفة المنتج للأوردر المسلّم</span><b>'+N(C.delivered.n?C.productCost/C.delivered.n:0)+' ج</b></div>'+
       '<div class="row"><span>تكلفة الإعلان للأوردر</span><b>'+N(C.costPerOrder)+' ج</b></div>'+
       '<div class="row"><span>تكلفة الإعلان للأوردر المسلّم</span><b>'+N(C.costPerDelivered)+' ج</b></div>'+
-      '<div class="row"><span>تكلفة الشحن للأوردر المسلّم</span><b>'+N(C.delivered.n?C.shipCost/C.delivered.n:0)+' ج</b></div>'+
+      '<div class="row"><span>تكلفة الشحن للأوردر المسلّم</span><b>'+N((C.delivered.n-C.shipUnknown)?C.shipCost/(C.delivered.n-C.shipUnknown):0)+' ج</b></div>'+
       '<div class="row"><span>ربح الأوردر بعد الشحن</span><b style="color:'+(C.delivered.n&&(C.revenue-C.productCost-C.shipCost)/C.delivered.n<0?'#ff6f6f':'#3ee6a4')+'">'+N(C.delivered.n?(C.revenue-C.productCost-C.shipCost)/C.delivered.n:0)+' ج</b></div></div>'+
+      '<div class="note">حساب الشحن على '+N(C.delivered.n-C.shipUnknown)+' أوردر شحنهم معروف.</div></div>'+
       '<div class="note">الشحن داخل الحساب من أعمدة «تكلفة الشحن / فرق الشحن / تكلفة المرتجع» في تاب orders.'+(C.shipUnknown?' <b style="color:#ff9f45">'+C.shipUnknown+' أوردر مسلّم شحنه غير معروف</b> (مش محسوب صفر).':'')+'</div></div>'+
     '<div class="card"><div class="card-head"><div><div class="cl">BREAK EVEN</div><div class="ct">محتاج كام أوردر مسلّم</div></div></div>'+
       '<div class="kpi-val" style="font-size:34px">'+N(C.delivered.n?Math.ceil((C.productCost+C.adsSpend+C.otherExp+C.shipCost+C.retCost)/Math.max(1,C.avg)):0)+'<small> أوردر</small></div>'+

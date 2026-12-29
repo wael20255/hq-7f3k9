@@ -632,11 +632,38 @@ var GOVS = [
   ['باكوس','الإسكندرية'],['سموحة','الإسكندرية'],['العجمي','الإسكندرية'],['العامرية','الإسكندرية'],['برج العرب','الإسكندرية'],['كرموز','الإسكندرية'],['السيوف','الإسكندرية'],['سيدي بشر','الإسكندرية']
 ];
 
+var GOV_LEVEL = {'القاهرة':1,'الجيزة':1,'الإسكندرية':1,'الدقهلية':1,'الشرقية':1,'القليوبية':1,'المنوفية':1,'الغربية':1,'كفر الشيخ':1,'البحيرة':1,'دمياط':1,'بورسعيد':1,'الإسماعيلية':1,'السويس':1,'شمال سيناء':1,'جنوب سيناء':1,'بني سويف':1,'الفيوم':1,'المنيا':1,'أسيوط':1,'سوهاج':1,'قنا':1,'الأقصر':1,'أسوان':1,'البحر الأحمر':1,'مطروح':1,'الوادي الجديد':1};
 function govOf(addr) {
-  for (var i = 0; i < GOVS.length; i++) {
-    if (addr.indexOf(GOVS[i][0]) >= 0) return GOVS[i][1];
+  var a = String(addr || '');
+  if (!a) return 'غير محدد';
+  /* 1) «محافظة X» — الاسم اللي بعدها على طول */
+  var mm = a.match(/محافظ[هة]\s*([^\s\-–،,]{2,20})/);
+  if (mm) {
+    var c = mm[1];
+    for (var i = 0; i < GOVS.length; i++) {
+      if (c.indexOf(GOVS[i][0]) >= 0 || GOVS[i][0].indexOf(c) >= 0) return GOVS[i][1];
+    }
   }
-  return 'غير محدد';
+  /* 2) «جيزة/الجيزة» في أي مكان → القاهرة والجيزة قبل أي مطابقة */
+  if (/جيز[هة]/.test(a)) return 'الجيزة';
+  /* 3) مطابقات مش مسبوقة بـ«شارع/ش/ميدان/حي/مركز» */
+  var cands = [];
+  for (var j = 0; j < GOVS.length; j++) {
+    var nm = GOVS[j][0], idx = a.indexOf(nm);
+    while (idx >= 0) {
+      var before = a.slice(Math.max(0, idx - 9), idx);
+      if (!/(شارع|ميدان|حي|مركز|ش\.|ش )\s*$/.test(before)) cands.push({ i: idx, len: nm.length, canon: GOVS[j][1] });
+      idx = a.indexOf(nm, idx + 1);
+    }
+  }
+  if (!cands.length) return 'غير محدد';
+  /* 4) أكتر من محافظة حقيقية في نفس العنوان → غامض */
+  var lv = {};
+  for (var k = 0; k < cands.length; k++) { if (GOV_LEVEL[cands[k].canon]) lv[cands[k].canon] = 1; }
+  if (Object.keys(lv).length > 1) return 'غير محدد';
+  /* 5) أول تطابق من أول العنوان، والأطول لو نفس المكان */
+  cands.sort(function (x, y) { return x.i - y.i || y.len - x.len; });
+  return cands[0].canon;
 }
 
 /* ---------------- offers ---------------- */
@@ -1390,14 +1417,19 @@ SEC.overview=function(C){
     '</div>'+
   '</div>'+
 
-  '<div class="card mt"><div class="card-head"><div><div class="cl">NET PROFIT</div><div class="ct">صافي الربح = كاش + بضاعة</div></div><div class="r"><span class="chip">الفترة المختارة</span></div></div>'+
-    '<div class="kpi-val" style="font-size:40px;color:'+(C.net<0?'#ff6f6f':'#3ee6a4')+'">'+signed(C.net)+'<small> ج</small></div>'+
-    '<div class="kpi-sub">صافي الربح كاش — نفس رقم الهيرو</div>'+
-    '<div class="kv mt">'+
-      '<div class="row"><span>بضاعة (أصول) <span class="chip" style="margin-inline-start:6px">لقطة حالية</span></span><b style="color:#f5c95e">'+N(C.stockValue)+' ج</b></div>'+
-      '<div class="row"><span>الإجمالي = كاش + بضاعة</span><b style="color:'+(C.netTotal<0?'#ff6f6f':'#3ee6a4')+'">'+signed(C.netTotal)+' ج</b></div>'+
-    '</div>'+
-    '<div class="note">شراء البضاعة مش مصروف تشغيلي — الفلوس بتتحول لمخزون، فبتتعرض هنا كأصل بدل ما تتخصم من الربح. البضاعة لقطة حالية ومش بتتبع فلتر التاريخ.'+(C.stockBuys?' مشتريات بضاعة في الفترة: <b>'+N(C.stockBuys)+' ج</b> (مش مخصومة).':'')+'</div></div>'+
+  (function(){
+    const inHand=(D.cash&&D.cash.inHand)||0;
+    const stockV=C.stockValue||0;
+    return '<div class="card mt"><div class="card-head"><div><div class="cl">NET PROFIT</div><div class="ct">صافي الربح · الكاش · البضاعة</div></div><div class="r"><span class="chip">الفترة المختارة</span></div></div>'+
+      '<div class="kpi-val" style="font-size:40px;color:'+(C.net<0?'#ff6f6f':'#3ee6a4')+'">'+signed(C.net)+'<small> ج</small></div>'+
+      '<div class="kpi-sub">صافي الربح — نفس رقم الهيرو (للعرض، مش داخل في الإجمالي)</div>'+
+      '<div class="kv mt">'+
+        '<div class="row"><span>كاش في إيدك</span><b style="color:#5b9dff">'+N(inHand)+' ج</b></div>'+
+        '<div class="row"><span>بضاعة (أصول) <span class="chip" style="margin-inline-start:6px">لقطة حالية</span></span><b style="color:#f5c95e">'+N(stockV)+' ج</b></div>'+
+        '<div class="row"><span>إجمالي القيمة = كاش + بضاعة</span><b style="color:#e9eff6">'+N(inHand+stockV)+' ج</b></div>'+
+      '</div>'+
+      '<div class="note">«كاش في إيدك» من تاب الكاش فلو — ده اللي بيقل لما تشتري بضاعة، والبضاعة بتزيد بنفس المقدار فالإجمالي يفضل ثابت. شراء البضاعة مش مصروف تشغيلي ومش بيقلل صافي الربح.'+(C.stockBuys?' مشتريات بضاعة في الفترة: <b>'+N(C.stockBuys)+' ج</b>.':'')+'</div></div>';
+  })()+
   (C.days<=2 && C.total<3 ? '<div class="card flat" style="display:flex;align-items:center;gap:12px;padding:11px 16px;margin-top:12px;flex-wrap:wrap"><span class="chip warn">فترة صغيرة</span><span style="font-size:12.5px;color:#8e9cad">النهاردة فيها <b style="color:#e9eff6">'+N(C.total)+'</b> أوردر و<b style="color:#e9eff6">'+N(C.delivered.n)+'</b> تسليم — الأرقام الكبيرة بتبان على مدى أوسع.</span><button class="btn-month" style="margin-inline-start:auto;font:inherit;font-size:12px;font-weight:600;color:#04120c;background:#3ee6a4;border:0;border-radius:9px;padding:7px 14px;cursor:pointer">شوف الشهر كله</button></div>' : '')+
   '<div class="grid g6 mt">'+
     kpi('ORDERS',N(C.total),'أوردر دخل الفترة',deltaHTML(C.total,C.prev.orders),spOrders,'#5b9dff',true)+
@@ -2464,7 +2496,7 @@ function goalData(){
   const cod=rev*SHIP_COD;
   const cash=rev-prod-ads-oth-ship-retc-cod;
   const stock=(D.inv||[]).filter(i=>i.bal>0||i.val>0).reduce((a,b)=>a+(b.val||0),0);
-  const net=cash+stock;
+  const net=subs+cash+stock;
   const c=D.cash||{};
   const debt=c.debt||0, rem=c.remaining||0;
   return {rev,prod,ads,oth,subs,cash,stock,net,debt,rem,paid:Math.max(0,debt-rem),delivered:del.length,ship,retc,shipUnknown,cod};

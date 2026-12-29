@@ -677,7 +677,12 @@ function readAll(ss) {
     expenses: readExpenses(ss),
     inv: readInv(ss),
     moves: readMoves(ss),
-    offerCosts: (function(){var a=readOfferCosts(ss),b=readPkgCosts(ss);if(!b.length)return a;var m={};b.forEach(function(x){m[x.name]=x;});a.forEach(function(x){if(m[x.name]===undefined)m[x.name]=x;});return Object.keys(m).map(function(k){return m[k];});})(),
+    offerCosts: (function(){
+      var a=readOfferCosts(ss), b=readPkgCosts(ss), seen={}, out=[];
+      a.forEach(function(x){if(seen[x.name]===undefined){seen[x.name]=1;out.push(x);}});
+      b.forEach(function(x){if(seen[x.name]===undefined){seen[x.name]=1;out.push(x);}});
+      return out;
+    })(),
     subs: readSubs(ss),
     capi: readCapi(ss),
     due: readDue(ss),
@@ -1858,7 +1863,7 @@ function compute(from,to){
   const del=by('delivered'), ret=by('returned'), shp=by('shipped'), post=by('postponed'), none=by('');
   const revenue=sum(del,o=>o.p);
   const decided=del.length+ret.length;
-  const offerCostMap={};(D.offerCosts||[]).forEach(x=>{offerCostMap[x.name]=x.cost;});
+  const offerCostMap={};(D.offerCosts||[]).forEach(x=>{if(offerCostMap[x.name]===undefined)offerCostMap[x.name]=x.cost;});
   const unitCost=o=>offerCostMap[o.o]!==undefined?offerCostMap[o.o]:null;
   const productCost=sum(del.filter(o=>unitCost(o)!==null),unitCost);
   const productCostUnknown=del.filter(o=>unitCost(o)===null).length;
@@ -2379,7 +2384,7 @@ function goalData(){
   const st=START||'0000-01-01';
   const del=all.filter(o=>o.s==='delivered'&&o.d>=st);
   const rev=del.reduce((s,o)=>s+o.p,0);
-  const ocm={};(D.offerCosts||[]).forEach(x=>{ocm[x.name]=x.cost;});
+  const ocm={};(D.offerCosts||[]).forEach(x=>{if(ocm[x.name]===undefined)ocm[x.name]=x.cost;});
   const prod=del.reduce((s,o)=>s+(ocm[o.o]!==undefined?ocm[o.o]:0),0);
   const inWin=d=>!st||!d||d>=st;
   const isAds=e=>String(e.ty||'').indexOf('إعلان')>=0&&String(e.ty).trim()!=='إعلانات';

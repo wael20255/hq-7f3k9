@@ -2485,12 +2485,12 @@ function goalData(){
             (D.expenses||[]).filter(e=>inWin(e.d)&&isAds(e)&&!isTransfer(e)).reduce((s,e)=>s+e.amt,0);
   const isStock=e=>/بضاعة|مخزون|توريد/.test(String((e&&e.ty)||''));
   const oth=(D.expenses||[]).filter(e=>inWin(e.d)&&!isAds(e)&&!isTransfer(e)&&!isStock(e)).reduce((s,e)=>s+e.amt,0);
-  const subsEnd=x=>{const p=String(x.to||'').split('/');return p.length===3?p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0'):'';};
+  const subsStart=x=>{const p=String(x.from||'').split('/');return p.length===3?p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0'):'';};
   const subsUnpaid=x=>/مش مدفوع|غير مدفوع|لم يتم الدفع|مأجل/.test(String(x.st||''));
   const subs=(D.subs||[]).filter(x=>{
     if(subsUnpaid(x))return false;            /* مش مدفوع = صفر لحد ما يتدفع */
-    const end=subsEnd(x);
-    return !end||end>=st;                     /* العقد لسه شغال عند خط البداية */
+    const d=subsStart(x);
+    return !!d&&d>=st;                        /* الاشتراك بتاريخ خط البداية أو بعده بس */
   }).reduce((s,x)=>s+(x.paid||0),0);
   const shipOfG=o=>outShip(o.g);
   const ship=del.filter(o=>shipOfG(o)!==null).reduce((s,o)=>s+shipOfG(o),0);

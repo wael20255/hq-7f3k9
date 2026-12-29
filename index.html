@@ -706,7 +706,8 @@ var TABS = [
   ['\u0645\u062e\u0632\u0648\u0646', '2081258253'],
   ['\u0645\u0635\u0631\u0648\u0641\u0627\u062a', '2084901989'],
   ['\u0627\u0634\u062a\u0631\u0627\u0643\u0627\u062a', '830680791'],
-  ['CAPI \u0623\u0631\u0634\u064a\u0641', '948738370']
+  ['CAPI \u0623\u0631\u0634\u064a\u0641', '948738370'],
+  ['\u0625\u0639\u062f\u0627\u062f\u0627\u062a', '2040455560']
 ];
 
 function parseCSV(text) {
@@ -751,7 +752,8 @@ var Utilities = { formatDate: function (d, tz, fmt) {
 return function () {
   var tabs = {};
   return Promise.all(TABS.map(function (t) {
-    return fetchTab(t[0], t[1]).then(function (rows) { tabs[t[0]] = rows; });
+    return fetchTab(t[0], t[1]).then(function (rows) { tabs[t[0]] = rows; })
+      .catch(function (e) { if (t[0] === '\u0625\u0639\u062f\u0627\u062f\u0627\u062a') { tabs[t[0]] = []; } else { throw e; } });
   })).then(function () {
     var ss = {
       getSheetByName: function (n) {
@@ -760,7 +762,17 @@ return function () {
       getSpreadsheetTimeZone: function () { return TZ; },
       getName: function () { return 'workflow course stop bot'; }
     };
-    return readAll(ss);
+    var data = readAll(ss);
+    var srows = tabs['\u0625\u0639\u062f\u0627\u062f\u0627\u062a'] || [];
+    var cell = (srows[2] && srows[2].length > 1) ? String(srows[2][1] || '').trim() : '';
+    var sd = '';
+    var m1 = cell.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    var m2 = cell.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (m1) sd = m1[1] + '-' + ('0' + m1[2]).slice(-2) + '-' + ('0' + m1[3]).slice(-2);
+    else if (m2) sd = m2[3] + '-' + ('0' + m2[2]).slice(-2) + '-' + ('0' + m2[1]).slice(-2);
+    data.meta.startFallback = !sd;
+    data.meta.startDate = sd || (String(data.meta.today).slice(0, 7) + '-01');
+    return data;
   });
 };
 })();
@@ -1129,6 +1141,19 @@ SEC.overview=function(C){
       '<div class="row"><span>مصروفات</span><b>'+N(C.otherExp)+' ج</b></div>'+
       '<div class="row"><span>الصافي</span><b style="color:'+(C.net<0?'#ff6f6f':'#3ee6a4')+'">'+signed(C.net)+' ج</b></div></div></div>'+
   '</div>'+
+  (D.meta.startFallback?'<div class="card flat" style="display:flex;align-items:center;gap:10px;padding:10px 14px;margin-top:12px;flex-wrap:wrap"><span class="chip warn">خط البداية</span><span style="font-size:12.5px;color:#8e9cad">تاب «إعدادات» مش متقري — الأرقام من أول الشهر (<b style="color:#e9eff6">'+shortDate(START)+'</b>).</span></div>':'')+
+  '<div class="card mt"><div class="card-head"><div><div class="cl">IN FLIGHT</div><div class="ct">في الطريق — أوردرات مفتوحة من قبل خط البداية</div></div><div class="r num" style="font-size:11.5px;color:#5d6b7b">الخط: '+shortDate(START)+'</div></div>'+
+    (C.carry.n?'<div style="display:flex;align-items:center;gap:26px;flex-wrap:wrap">'+
+      '<div><div class="kpi-val" style="font-size:30px">'+N(C.carry.n)+'<small> أوردر</small></div><div class="num" style="font-size:13px;color:#8e9cad;margin-top:2px">'+N(C.carry.v)+' ج</div></div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        '<span class="tag">مشحون <b class="num">'+N(C.carry.shipped)+'</b></span>'+
+        '<span class="tag">مرتجع <b class="num">'+N(C.carry.returned)+'</b></span>'+
+        '<span class="tag">مؤجل <b class="num">'+N(C.carry.postponed)+'</b></span>'+
+        '<span class="tag">حجز <b class="num">'+N(C.carry.booked)+'</b></span>'+
+      '</div></div>'+
+      '<div class="note">أوردرات اتسجلت قبل خط البداية ولسه مفتوحة — مش داخلة في أي عدّاد فوق، ومتابعتها من تاب orders.</div>'
+      :'<div class="empty">مفيش أوردرات مفتوحة من قبل الخط</div>')+
+  '</div>'+
   '</section>';
 };
 
@@ -1407,7 +1432,7 @@ SEC.capi=function(C){
 };
 
 /* ================= core: utils + compute + render ================= */
-let D=null, TODAY='';
+let D=null, TODAY='', START='';
 const AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const COST={'باقة البداية':85,'باقة التحول':155,'الكورس المكثف':85,'عرض الدابل':225,'باقة 2027 الذهبية':225,'باقة الجسم المثالي':225};
 const ST={
@@ -1466,7 +1491,7 @@ function compute(from,to){
   const adsSpend=adsAuto+adsManual;
   const conv=sum(adsRows,a=>a.cv);
   const otherExp=sum(D.expenses.filter(e=>inR(e.d)&&e.ty.indexOf('إعلان')<0),e=>e.amt);
-  const subsIn=D.subs.filter(s=>{const p=(s.from||'').split('/');if(p.length!==3)return false;const d=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0');return inR(d);});
+  const subsIn=D.subs.filter(s=>{const p=(s.from||'').split('/');if(p.length!==3)return false;const d=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0');return inR(d)&&d>=START;});
   const subsPaid=sum(subsIn,s=>s.paid);
   const subsAmt=sum(subsIn,s=>s.amt);
   const basis=revenue+subsPaid;
@@ -1530,6 +1555,11 @@ function compute(from,to){
   const noTracking=shp.filter(o=>!o.t).length;
   const repeatPhones=(()=>{const m={};D.orders.forEach(o=>{});return 0;})();
 
+  /* أوردرات مفتوحة من قبل خط البداية (من تاب orders بالحالة) */
+  const carry={n:0,v:0,shipped:0,returned:0,postponed:0,booked:0};
+  (D.ordersAll||[]).forEach(o=>{if(!START||o.d>=START)return;const s=o.s;if(!s||s==='delivered')return;carry.n++;carry.v+=o.p;
+    if(s==='shipped')carry.shipped++;else if(s==='returned')carry.returned++;else if(s==='postponed')carry.postponed++;else carry.booked++;});
+
   return {
     from,to,days,prevFrom,prevTo,
     orders:os,prevOrders:pos,total,value,avg,
@@ -1544,7 +1574,7 @@ function compute(from,to){
     stockItems,stockUnits,stockValue,
     lowStock:stockItems.filter(i=>i.bal<15),
     dueTotal:Object.values(D.due).reduce((a,b)=>a+b,0),due:D.due,
-    statusItems,latest,staleShipments,noTracking,
+    statusItems,latest,staleShipments,noTracking,carry,
     prev:{orders:pos.length,value:sum(pos,o=>o.p),delivered:pos.filter(o=>o.s==='delivered').length,spend:prevSpend},
     wf:[
       {label:'إيراد مسلّم',value:revenue,kind:'total'},
@@ -1647,7 +1677,8 @@ function load(){
   const st=document.getElementById('syncState');
   if(st) st.textContent='بيقرا الشيت…';
   window.getDataLive().then(function(data){
-    D=data; TODAY=D.meta.today;
+    D=data; TODAY=D.meta.today; START=D.meta.startDate||'';
+    if(START){D.ordersAll=data.orders.slice();D.orders=data.orders.filter(o=>o.d>=START);D.ads=data.ads.filter(a=>a.d>=START);D.expenses=data.expenses.filter(e=>e.d>=START);}
     if(!state.from || state.preset!=='custom'){const r=presetRange(state.preset);state.from=r[0];state.to=r[1];}
     render();
     const s=document.getElementById('syncAt');

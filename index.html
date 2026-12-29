@@ -697,7 +697,7 @@ function readInv(ss) {
   var out = [];
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
-    if (!r || !S(r[0]) || !(num(r[3]) > 0)) continue;
+    if (!r || !S(r[0]) || !(num(r[3]) > 0) || /^\d{4}-\d{2}-\d{2}/.test(S(r[0]))) continue;
     out.push({
       name: S(r[0]),
       mov: num(r[1]),
@@ -1442,12 +1442,11 @@ SEC.inventory=function(C){
   '<div class="sec-head"><div class="sec-num">03</div><div class="sec-titles"><h2>المخزون</h2><p>تاب مخزون · لقطة حالية، مش متأثرة بفلتر التاريخ</p></div>'+
     '<div class="sec-meta"><span class="chip">إجمالي <b>'+N(C.stockUnits)+' وحدة</b></span><span class="chip">قيمة <b>'+N(C.stockValue)+' ج</b></span>'+(C.lowStock.length?'<span class="chip bad">'+C.lowStock.length+' صنف تحت الحد</span>':'<span class="chip good">كله فوق الحد</span>')+'</div></div>'+
   '<div class="grid g4">'+cards+'</div>'+
-  '<div class="grid g21 mt">'+
-    '<div class="card"><div class="card-head"><div><div class="cl">OFFER COST</div><div class="ct">تكلفة كل عرض من كل صنف</div></div>'+
+  '<div class="card mt"><div class="card-head"><div><div class="cl">OFFER COST</div><div class="ct">تكلفة كل عرض من كل صنف</div></div>'+
       '<div class="r"><span class="chip">مسلّم في الفترة</span></div></div>'+
       '<div class="tbl-wrap"><table class="tbl cards"><thead><tr><th>العرض</th><th>محتواه</th><th>تكلفة الوحدة</th><th>مسلّم</th><th>تكلفة المسلّم</th></tr></thead><tbody>'+ofRows+'</tbody></table></div>'+
       '<div class="note">التسليمات بتتخصم من الأصناف أوتوماتيك من تاب orders · المرتجع مش بيتخصم، بيرجع للمخزون.</div></div>'+
-    '<div class="card"><div class="card-head"><div><div class="cl">ITEMS</div><div class="ct">الأصناف والرصيد</div></div>'+
+  '<div class="card mt"><div class="card-head"><div><div class="cl">ITEMS</div><div class="ct">الأصناف والرصيد</div></div>'+
       '<div class="r" id="invTotals"></div></div>'+
       '<div class="ordbar"><div class="ordline">'+
         '<div class="ordpre" id="invLow"><button type="button" data-low="0" class="on">كل الأصناف</button><button type="button" data-low="1">تحت الحد</button></div>'+
@@ -1462,7 +1461,6 @@ SEC.inventory=function(C){
         '<th class="srt" data-k="val">قيمة المخزون<i>↕</i></th>'+
       '</tr></thead><tbody id="invRows"></tbody></table></div>'+
       '<div class="note">الحد الأدنى ١٥ وحدة · الرصيد = افتتاحي + توريد − تالف − مخصوم للتسليمات.</div></div>'+
-  '</div>'+
   '<div class="card mt"><div class="card-head"><div><div class="cl">LEDGER</div><div class="ct">دفتر الحركة</div></div>'+
     '<div class="r" id="movTotals"></div></div>'+
     '<div class="ordbar"><div class="ordline">'+

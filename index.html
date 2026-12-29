@@ -2278,22 +2278,16 @@ const DICON={
 function renderDreams(){
   const box=document.getElementById('dreams'); if(!box)return;
   const cards=DREAMS.map(d=>{
-    const goalLine=d.goal?('الهدف: '+N(d.goal)+' ج'):'الهدف: حدّد المبلغ';
-    const pct=d.goal?Math.max(0,Math.min(1,(d.saved||0)/d.goal)):0;
     return '<div class="dream'+(d.done?' done':'')+'">'+
       '<span class="dream-ico">'+(DICON[d.icon]||'')+'</span>'+
-      '<div class="dream-body">'+
-        '<div class="dream-name">'+esc(d.name)+'</div>'+
-        '<div class="dream-goal">'+goalLine+'</div>'+
-        '<div class="dream-bar"><i style="width:'+(pct*100).toFixed(0)+'%"></i></div>'+
-      '</div>'+
+      '<div class="dream-body"><div class="dream-name">'+esc(d.name)+'</div></div>'+
       '<span class="dream-dot '+(d.done?'on':'off')+'" title="'+(d.done?'اتحقق':'لسه')+'"></span>'+
     '</div>';
   }).join('');
   box.innerHTML='<div class="dreams-card">'+
     '<div class="dreams-head"><h3>أحلامي</h3><span class="dh-sub">DREAMS</span></div>'+
     cards+
-    '<div class="dream-foot">الأخضر = اتحقق · الأحمر = لسه. أول ما تحدد مبلغ أي حلم، الشريط بيبدأ يتحرك لوحده.</div>'+
+    '<div class="dream-foot">أخضر = اتحقق · أحمر = لسه</div>'+
   '</div>';
 }
 

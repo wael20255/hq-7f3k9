@@ -259,6 +259,45 @@ table.tbl td.wide{white-space:normal;max-width:260px}
 .pill.postponed{color:var(--gold);background:rgba(245,201,94,.09);border-color:rgba(245,201,94,.2)}
 .pill.none{color:var(--dim2);background:rgba(255,255,255,.045);border-color:var(--line)}
 
+/* ---------- orders explorer ---------- */
+.ordbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ordbar .fld{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:0 9px;height:34px}
+.ordbar .fld label{font-size:10.5px;color:var(--dim2);letter-spacing:.03em;white-space:nowrap}
+.ordbar input,.ordbar select{font:inherit;font-size:12px;color:var(--txt);background:transparent;border:0;outline:0;padding:0;color-scheme:dark;max-width:150px;min-width:0}
+.ordbar select{cursor:pointer}
+.ordbar select option{background:#0d1219;color:#e9eff6}
+.ordbar .srch{flex:1 1 240px;min-width:190px}
+.ordbar .srch input{width:100%;max-width:none}
+.ordbar .srch input::-webkit-search-cancel-button{display:none}
+.ordbar .x{background:none;border:0;color:var(--dim2);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+.ordchips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ordchips button{font:inherit;font-size:11.5px;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ordchips button:hover{color:var(--txt)}
+.ordchips button.on{color:#fff;background:rgba(62,230,164,.14);border-color:rgba(62,230,164,.4)}
+.ordchips button b{font-family:'Space Grotesk',sans-serif;font-size:11px;color:var(--dim2);font-weight:500}
+.ordchips button.on b{color:#fff}
+.ordfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.ordmore{font:inherit;font-size:12.5px;color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;padding:9px 16px;cursor:pointer}
+.ordmore:hover{background:rgba(255,255,255,.09)}
+th.srt{cursor:pointer;user-select:none}
+th.srt:hover{color:var(--txt)}
+th.srt i{font-style:normal;opacity:.4;margin-inline-start:4px;font-size:9px}
+th.srt.on i{opacity:1;color:var(--mint)}
+table.tbl td.mono{font-family:'Space Grotesk',sans-serif;direction:ltr;text-align:left;color:var(--txt);font-size:11px;letter-spacing:.01em}
+table.tbl td.mono small{display:block;color:var(--dim2);font-size:9.5px;letter-spacing:.02em}
+table.tbl td.who{color:var(--txt);font-weight:500;white-space:normal;max-width:190px}
+table.tbl td.who small{display:block;direction:ltr;text-align:start;color:var(--dim2);font-size:9.5px;font-family:'Space Grotesk',sans-serif;letter-spacing:.02em;margin-top:2px}
+@media (max-width:600px){
+  .ordbar{padding:10px}
+  .ordbar .fld{flex:1 1 46%;height:36px}
+  .ordbar .srch{flex:1 1 100%}
+  .ordbar input,.ordbar select{max-width:none;width:100%}
+  .ordchips{padding:9px 10px;gap:5px}
+  .ordchips button{font-size:11px;padding:5px 9px}
+  .ordfoot{padding:10px}
+  .ordmore{width:100%;text-align:center}
+}
+
 /* ---------- heatmap ---------- */
 .heat{display:grid;grid-template-columns:56px repeat(6,1fr);gap:5px;align-items:center}
 .heat .hl{font-size:10.5px;color:var(--dim2);text-align:end;padding-inline-end:6px}
@@ -594,9 +633,11 @@ function readOrders(ss) {
       c: S(r[8]) || 'غير محدد',
       h: hourOf(r[1], iso),
       t: S(r[12]) ? 1 : 0,
-      name: 'عميل',
+      name: S(r[2]).substring(0, 40),
+      ph: S(r[4]),
       id: S(r[0]) || '—',
-      st: st
+      st: st,
+      wb: S(r[12]).substring(0, 24)
     });
   }
   out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
@@ -695,7 +736,7 @@ function readSubs(ss) {
     var amt = num(r[7]), paid = num(r[8]), left = num(r[9]);
     if (!amt && !paid) continue;
     out.push({
-      plan: S(r[1]), no: S(r[2]), client: 'عميل',
+      plan: S(r[1]), no: S(r[2]), client: S(r[3]),
       from: r[4] instanceof Date ? Utilities.formatDate(r[4], TZ, 'dd/MM/yyyy') : S(r[4]),
       to: r[5] instanceof Date ? Utilities.formatDate(r[5], TZ, 'dd/MM/yyyy') : S(r[5]),
       len: S(r[6]), amt: amt, paid: paid, left: left, st: S(r[10]), note: S(r[11])
@@ -791,7 +832,7 @@ function readTransit(rows) {
       status: st,
       value: num(r[3]),
       date: S(r[6]).substring(0, 16),
-      name: 'عميل',
+      name: name.substring(0, 40),
       id: id
     });
   }
@@ -1329,10 +1370,27 @@ SEC.orders=function(C){
       '<div class="note">'+N(C.total)+' أوردر · أعلى قيمة أوردر <b class="num">'+N(Math.max.apply(null,C.orders.map(o=>o.p).concat([0])))+' ج</b> · متوسط الأوردر <b class="num">'+N(C.avg)+' ج</b></div></div>'+
   '</div>'+
 
-  '<div class="card mt"><div class="card-head"><div><div class="cl">LATEST</div><div class="ct">آخر الأوردرات</div></div>'+
-    '<div class="r"><span class="chip">'+N(C.total)+' أوردر في الفترة</span></div></div>'+
-    '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>التاريخ</th><th>العميل</th><th>المحافظة</th><th>العرض</th><th>القيمة</th><th>الحالة</th></tr></thead><tbody>'+
-    (rows||'<tr><td colspan="6" class="empty">مفيش أوردرات في الفترة دي</td></tr>')+'</tbody></table></div></div>'+
+  '<div class="card mt" id="ordExplorer"><div class="card-head"><div><div class="cl">ALL ORDERS</div><div class="ct">كل الأوردرات — بحث وفلاتر</div></div>'+
+    '<div class="r" id="ordTotals"></div></div>'+
+    '<div class="ordbar">'+
+      '<div class="fld srch"><input id="ordQ" type="search" placeholder="دوّر: order id · بوليصة · عرض · محافظة · حالة" autocomplete="off" aria-label="بحث في الأوردرات"><button class="x" id="ordQx" aria-label="مسح البحث" hidden>×</button></div>'+
+      '<div class="fld"><label>من</label><input type="date" id="ordFrom" aria-label="من تاريخ"></div>'+
+      '<div class="fld"><label>لـ</label><input type="date" id="ordTo" aria-label="لتاريخ"></div>'+
+      '<div class="fld"><label>العرض</label><select id="ordOffer" aria-label="العرض"></select></div>'+
+      '<div class="fld"><label>المحافظة</label><select id="ordGov" aria-label="المحافظة"></select></div>'+
+      '<div class="fld"><label>من</label><input type="number" id="ordMin" inputmode="numeric" placeholder="0" style="max-width:64px" aria-label="أقل قيمة"></div>'+
+      '<div class="fld"><label>لـ</label><input type="number" id="ordMax" inputmode="numeric" placeholder="∞" style="max-width:64px" aria-label="أعلى قيمة"></div>'+
+    '</div>'+
+    '<div class="ordchips" id="ordChips"></div>'+
+    '<div class="tbl-wrap"><table class="tbl cards" id="ordTbl"><thead><tr>'+
+      '<th class="srt" data-k="name">العميل<i>↕</i></th>'+
+      '<th class="srt" data-k="d">التاريخ<i>↕</i></th>'+
+      '<th class="srt" data-k="o">العرض<i>↕</i></th>'+
+      '<th class="srt" data-k="g">المحافظة<i>↕</i></th>'+
+      '<th class="srt" data-k="p">القيمة<i>↕</i></th>'+
+      '<th class="srt" data-k="s">الحالة<i>↕</i></th>'+
+    '</tr></thead><tbody id="ordRows"></tbody></table></div>'+
+    '<div class="ordfoot"><span id="ordCount" class="num" style="font-size:11.5px;color:var(--dim2)"></span><button class="ordmore" id="ordMore" type="button">شوف المزيد</button></div></div>'+
   '</section>';
 };
 
@@ -1753,6 +1811,175 @@ function barRow(name,val,max,suffix,color){
     '<div class="bar-val">'+N(val)+(suffix||'')+'</div></div>';
 }
 
+/* ================= orders explorer: search / filters / sort / paging ================= */
+const ORD={q:'',st:[],offer:'',gov:'',min:null,max:null,from:'',to:'',sort:'d',dir:-1,shown:25,sig:'',inited:false};
+function ordAll(){return (D&&(D.ordersAll||D.orders))||[];}
+function ordStep(){return (window.matchMedia&&window.matchMedia('(max-width:600px)').matches)?10:25;}
+function ordMatch(o,q){
+  if(ORD.from&&o.d<ORD.from)return false;
+  if(ORD.to&&o.d>ORD.to)return false;
+  if(ORD.offer&&o.o!==ORD.offer)return false;
+  if(ORD.gov&&o.g!==ORD.gov)return false;
+  if(ORD.min!=null&&o.p<ORD.min)return false;
+  if(ORD.max!=null&&o.p>ORD.max)return false;
+  if(q){
+    const hay=(o.id+' '+(o.wb||'')+' '+(o.name||'')+' '+(o.ph||'')+' '+o.o+' '+o.g+' '+o.c+' '+((ST[o.s]||{}).label||o.st||'')).toLowerCase();
+    if(hay.indexOf(q)<0)return false;
+  }
+  return true;
+}
+function ordList(withStatus){
+  const q=ORD.q.trim().toLowerCase();
+  const out=ordAll().filter(o=>{
+    if(!ordMatch(o,q))return false;
+    if(withStatus&&ORD.st.length&&ORD.st.indexOf(o.s)<0)return false;
+    return true;
+  });
+  const k=ORD.sort,dir=ORD.dir;
+  out.sort((a,b)=>{
+    let x,y;
+    if(k==='s'){x=((ST[a.s]||{}).label||a.st||'');y=((ST[b.s]||{}).label||b.st||'');}
+    else{x=a[k];y=b[k];}
+    if(typeof x==='number'&&typeof y==='number')return (x-y)*dir;
+    x=String(x==null?'':x);y=String(y==null?'':y);
+    return x<y?-1*dir:x>y?1*dir:0;
+  });
+  return out;
+}
+function phoneHint(o){
+  const q=ORD.q.trim();
+  if(!o.ph||!/^[0-9]{3,}$/.test(q)||o.ph.indexOf(q)<0)return '';
+  const p=String(o.ph);
+  return ' · تليفون '+p.slice(0,3)+'•••••'+p.slice(-2);
+}
+function ordRowHTML(o){
+  return '<tr>'+
+    '<td class="who">'+esc(o.name||'—')+'<small>'+esc(o.id)+(o.wb?' · '+esc(o.wb):'')+(phoneHint(o))+'</small></td>'+
+    '<td class="n" data-label="التاريخ">'+shortDate(o.d)+'</td>'+
+    '<td class="wide" data-label="العرض">'+esc(o.o||'—')+'</td>'+
+    '<td data-label="المحافظة">'+esc(o.g||'—')+'</td>'+
+    '<td class="n" data-label="القيمة">'+N(o.p)+'</td>'+
+    '<td data-label="الحالة">'+pill(o.s)+'</td>'+
+  '</tr>';
+}
+function ordPaint(){
+  const body=document.getElementById('ordRows'); if(!body)return;
+  const list=ordList(true);
+  const shown=Math.min(list.length,ORD.shown);
+  body.innerHTML=list.length?list.slice(0,shown).map(ordRowHTML).join(''):'<tr><td colspan="6" class="empty">مفيش أوردر يطابق الفلتر ده</td></tr>';
+  const val=list.reduce((s,o)=>s+o.p,0);
+  const chipsEl=document.getElementById('ordChips');
+  if(chipsEl){
+    const noSt=ordList(false),cnt={};
+    noSt.forEach(o=>{cnt[o.s]=(cnt[o.s]||0)+1;});
+    let h='<button type="button" data-all="1" class="'+(ORD.st.length?'':'on')+'">الكل <b>'+N(noSt.length)+'</b></button>';
+    [['delivered','مسلّم'],['shipped','مشحون'],['returned','مرتجع'],['postponed','مؤجل'],['','من غير حالة']].forEach(d=>{
+      h+='<button type="button" data-st="'+d[0]+'" class="'+(ORD.st.indexOf(d[0])>=0?'on':'')+'">'+d[1]+' <b>'+N(cnt[d[0]]||0)+'</b></button>';
+    });
+    chipsEl.innerHTML=h;
+  }
+  const cntEl=document.getElementById('ordCount');
+  if(cntEl)cntEl.innerHTML='بتبين <b style="color:#e9eff6">'+N(shown)+'</b> من <b style="color:#e9eff6">'+N(list.length)+'</b> أوردر · إجمالي <b style="color:#e9eff6">'+N(val)+' ج</b>';
+  const tot=document.getElementById('ordTotals');
+  if(tot){
+    const active=!!(ORD.q||ORD.st.length||ORD.offer||ORD.gov||ORD.min!=null||ORD.max!=null);
+    tot.innerHTML='<span class="chip">'+N(list.length)+' نتيجة</span><span class="chip">'+N(val)+' ج</span>'+(active?'<span class="chip warn">فلتر شغال</span>':'');
+  }
+  const mb=document.getElementById('ordMore');
+  if(mb){const rest=list.length-shown;mb.hidden=rest<=0;mb.textContent='شوف المزيد · فاضل '+N(rest);}
+  document.querySelectorAll('#ordTbl th.srt').forEach(th=>{
+    const on=th.dataset.k===ORD.sort;
+    th.classList.toggle('on',on);
+    const i=th.querySelector('i');
+    if(i)i.textContent=on?(ORD.dir>0?'↑':'↓'):'↕';
+  });
+  ordWriteURL();
+}
+function ordReadURL(){
+  const p=new URLSearchParams(location.search);
+  if(p.has('oq'))ORD.q=p.get('oq')||'';
+  if(p.has('ost'))ORD.st=(p.get('ost')||'').split('.').map(s=>s==='_'?'':s).filter((s,i,a)=>a.indexOf(s)===i);
+  if(p.has('ofr'))ORD.offer=p.get('ofr')||'';
+  if(p.has('og'))ORD.gov=p.get('og')||'';
+  if(p.has('oaf'))ORD.from=p.get('oaf')||'';
+  if(p.has('oat'))ORD.to=p.get('oat')||'';
+  if(p.has('omn'))ORD.min=p.get('omn')?Number(p.get('omn')):null;
+  if(p.has('omx'))ORD.max=p.get('omx')?Number(p.get('omx')):null;
+  if(p.has('os')){const v=p.get('os');ORD.sort=v.slice(0,-1)||'d';ORD.dir=v.slice(-1)==='a'?1:-1;}
+}
+function ordWriteURL(){
+  try{
+    const p=new URLSearchParams(location.search);
+    const set=(k,v)=>{if(v===''||v===null||v===undefined)p.delete(k);else p.set(k,v);};
+    set('oq',ORD.q.trim());
+    set('ost',ORD.st.length?ORD.st.map(s=>s===''?'_':s).join('.'):'');
+    set('ofr',ORD.offer);set('og',ORD.gov);
+    set('oaf',ORD.from&&ORD.from!==state.from?ORD.from:'');
+    set('oat',ORD.to&&ORD.to!==state.to?ORD.to:'');
+    set('omn',ORD.min==null?'':ORD.min);set('omx',ORD.max==null?'':ORD.max);
+    set('os',(ORD.sort==='d'&&ORD.dir===-1)?'':ORD.sort+(ORD.dir>0?'a':'d'));
+    const qs=p.toString();
+    history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+  }catch(e){}
+}
+function initOrders(){
+  const root=document.getElementById('ordExplorer'); if(!root)return;
+  if(!ORD.inited){ORD.inited=true;try{ordReadURL();}catch(e){}}
+  if(!ORD.from||!ORD.to){ORD.from=state.from;ORD.to=state.to;}
+  if(ORD.sig!==state.from+'|'+state.to){ORD.from=state.from;ORD.to=state.to;ORD.shown=ordStep();}
+  ORD.sig=state.from+'|'+state.to;
+  if(!ORD.shown)ORD.shown=ordStep();
+  const q=document.getElementById('ordQ'),qx=document.getElementById('ordQx');
+  const of=document.getElementById('ordOffer'),gv=document.getElementById('ordGov');
+  const fd=document.getElementById('ordFrom'),td=document.getElementById('ordTo');
+  const mn=document.getElementById('ordMin'),mx=document.getElementById('ordMax');
+  const chips=document.getElementById('ordChips'),mb=document.getElementById('ordMore');
+  if(of&&!of.dataset.built){
+    const m={};ordAll().forEach(o=>{if(o.o)m[o.o]=(m[o.o]||0)+1;});
+    const arr=Object.keys(m).sort((a,b)=>m[b]-m[a]);
+    of.innerHTML='<option value="">كل العروض</option>'+arr.map(o=>'<option value="'+esc(o)+'">'+esc(o.length>34?o.slice(0,34)+'…':o)+' ('+m[o]+')</option>').join('');
+    of.dataset.built='1';
+  }
+  if(gv&&!gv.dataset.built){
+    const m={};ordAll().forEach(o=>{if(o.g)m[o.g]=(m[o.g]||0)+1;});
+    const arr=Object.keys(m).sort((a,b)=>m[b]-m[a]);
+    gv.innerHTML='<option value="">كل المحافظات</option>'+arr.map(o=>'<option value="'+esc(o)+'">'+esc(o)+' ('+m[o]+')</option>').join('');
+    gv.dataset.built='1';
+  }
+  if(q)q.value=ORD.q;
+  if(qx)qx.hidden=!ORD.q;
+  if(of)of.value=ORD.offer;
+  if(gv)gv.value=ORD.gov;
+  if(fd)fd.value=ORD.from;
+  if(td)td.value=ORD.to;
+  if(mn)mn.value=ORD.min==null?'':ORD.min;
+  if(mx)mx.value=ORD.max==null?'':ORD.max;
+  const repaint=()=>{ORD.shown=ordStep();ordPaint();};
+  if(q)q.oninput=()=>{ORD.q=q.value;if(qx)qx.hidden=!q.value;repaint();};
+  if(qx)qx.onclick=()=>{ORD.q='';q.value='';qx.hidden=true;repaint();q.focus();};
+  if(fd)fd.onchange=()=>{ORD.from=fd.value||ORD.from;if(ORD.from>ORD.to){const t=ORD.from;ORD.from=ORD.to;ORD.to=t;td.value=ORD.to;}repaint();};
+  if(td)td.onchange=()=>{ORD.to=td.value||ORD.to;if(ORD.from>ORD.to){const t=ORD.to;ORD.to=ORD.from;ORD.from=t;fd.value=ORD.from;}repaint();};
+  if(of)of.onchange=()=>{ORD.offer=of.value;repaint();};
+  if(gv)gv.onchange=()=>{ORD.gov=gv.value;repaint();};
+  if(mn)mn.oninput=()=>{ORD.min=mn.value===''?null:Number(mn.value);repaint();};
+  if(mx)mx.oninput=()=>{ORD.max=mx.value===''?null:Number(mx.value);repaint();};
+  if(chips)chips.onclick=(e)=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.all){ORD.st=[];}
+    else{const v=b.dataset.st;const i=ORD.st.indexOf(v);if(i>=0)ORD.st.splice(i,1);else ORD.st.push(v);}
+    repaint();
+  };
+  if(mb)mb.onclick=()=>{ORD.shown+=ordStep();ordPaint();};
+  document.querySelectorAll('#ordTbl th.srt').forEach(th=>{
+    th.onclick=()=>{
+      const k=th.dataset.k;
+      if(ORD.sort===k){ORD.dir=-ORD.dir;}else{ORD.sort=k;ORD.dir=(k==='p'||k==='d')?-1:1;}
+      ordPaint();
+    };
+  });
+  ordPaint();
+}
+
 /* ---------- render ---------- */
 
 function render(){
@@ -1765,6 +1992,7 @@ function render(){
   document.getElementById('app').innerHTML=html;
   if(only)document.body.classList.add('only-one');
   drawAll(C);
+  try{initOrders();}catch(e){console.warn('orders init',e);}
   const f=document.getElementById('footRange');
   if(f)f.textContent='الفترة: '+labelDate(C.from)+' — '+labelDate(C.to)+' · '+C.days+' يوم';
   const s=document.getElementById('syncAt');

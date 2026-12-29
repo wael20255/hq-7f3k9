@@ -697,7 +697,7 @@ function readInv(ss) {
   var out = [];
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
-    if (!r || !S(r[0]) || !(num(r[3]) > 0) || /^\d{4}-\d{2}-\d{2}/.test(S(r[0]))) continue;
+    if (!r || !S(r[0]) || !(num(r[3]) > 0) || /^\d{4}-\d{2}-\d{2}/.test(S(r[0])) || /^(ال)?إجمالي|^الاجمالي|^المجموع/i.test(S(r[0]))) continue;
     out.push({
       name: S(r[0]),
       mov: num(r[1]),

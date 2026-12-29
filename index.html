@@ -228,7 +228,7 @@ main{padding:22px 26px 60px;max-width:1640px}
 
 /* ---------- table ---------- */
 .tbl-wrap{overflow:auto}
-table.tbl{width:100%;border-collapse:collapse;font-size:12px}
+table.tbl{width:auto;border-collapse:collapse;font-size:12px;table-layout:auto}
 table.tbl th{
   text-align:start;font-weight:500;color:var(--dim2);font-size:10.5px;letter-spacing:.04em;
   padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#080c11;white-space:nowrap;
@@ -236,7 +236,7 @@ table.tbl th{
 table.tbl td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--dim);white-space:nowrap}
 table.tbl tr:last-child td{border-bottom:0}
 table.tbl tr:hover td{background:rgba(255,255,255,.02)}
-table.tbl td.n{font-family:'Space Grotesk',sans-serif;direction:ltr;color:var(--txt);text-align:start}
+table.tbl td.n{font-family:'Space Grotesk',sans-serif;direction:ltr;color:var(--txt);text-align:right;font-variant-numeric:tabular-nums}
 table.tbl td.strong{color:var(--txt);font-weight:500}
 table.tbl td.wide{white-space:normal;max-width:260px}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid transparent}
@@ -349,6 +349,8 @@ footer .sep{opacity:.4}
   .mobnav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;color:var(--dim2)}
   .mobnav a svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .mobnav a.on{color:var(--mint)}
+  table.tbl td.wide{white-space:normal;max-width:150px}
+  table.tbl th,table.tbl td{padding:8px 9px}
   footer{padding:0 13px 90px}
 }
 

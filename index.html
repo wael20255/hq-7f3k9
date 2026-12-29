@@ -239,6 +239,18 @@ table.tbl tr:hover td{background:rgba(255,255,255,.02)}
 table.tbl td.n{font-family:'Space Grotesk',sans-serif;direction:ltr;color:var(--txt);text-align:right;font-variant-numeric:tabular-nums}
 table.tbl td.strong{color:var(--txt);font-weight:500}
 table.tbl td.wide{white-space:normal;max-width:260px}
+@media (max-width:600px){
+  table.tbl.cards{display:block;width:auto}
+  table.tbl.cards thead{display:none}
+  table.tbl.cards tbody{display:block}
+  table.tbl.cards tr{display:block;border:1px solid var(--line);border-radius:14px;background:var(--card2);padding:11px 13px;margin-bottom:10px}
+  table.tbl.cards tr:hover td{background:transparent}
+  table.tbl.cards td{display:flex;align-items:baseline;justify-content:space-between;gap:14px;border:0;padding:4px 0;white-space:normal;max-width:none;direction:rtl;text-align:start}
+  table.tbl.cards td::before{content:attr(data-label);color:var(--dim2);font-size:10.5px;letter-spacing:.03em;flex:0 0 auto}
+  table.tbl.cards td:first-child{font-size:14px;font-weight:600;color:var(--txt);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+  table.tbl.cards td:first-child::before{display:none}
+  table.tbl.cards td.n{font-size:13px}
+}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid transparent}
 .pill::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
 .pill.delivered{color:var(--mint);background:rgba(62,230,164,.09);border-color:rgba(62,230,164,.2)}
@@ -1288,7 +1300,7 @@ SEC.inventory=function(C){
   C.orders.filter(o=>o.s==='delivered').forEach(o=>{deliveredByOffer[o.o]=(deliveredByOffer[o.o]||0)+1;});
   const ofRows=offers.map(o=>{
     const boxes=[['حرق',o.boxes[0]],['سد شهية',o.boxes[1]],['تثبيت',o.boxes[2]],['جراند كيد',o.boxes[3]]].filter(b=>b[1]).map(b=>b[0]+' ×'+b[1]).join(' + ');
-    return '<tr><td class="strong">'+esc(o.name)+'</td><td class="wide">'+boxes+'</td><td class="n">'+N(o.cost)+'</td><td class="n">'+N(deliveredByOffer[o.name]||0)+'</td><td class="n">'+N((deliveredByOffer[o.name]||0)*o.cost)+'</td></tr>';
+    return '<tr><td class="strong" data-label="العرض">'+esc(o.name)+'</td><td class="wide" data-label="المحتوى">'+boxes+'</td><td class="n" data-label="تكلفة الوحدة">'+N(o.cost)+'</td><td class="n" data-label="مسلّم">'+N(deliveredByOffer[o.name]||0)+'</td><td class="n" data-label="تكلفة المسلّم">'+N((deliveredByOffer[o.name]||0)*o.cost)+'</td></tr>';
   }).join('');
 
   return '<section class="section" id="sec-inventory">'+
@@ -1298,7 +1310,7 @@ SEC.inventory=function(C){
   '<div class="grid g21 mt">'+
     '<div class="card"><div class="card-head"><div><div class="cl">OFFER COST</div><div class="ct">تكلفة كل عرض من كل صنف</div></div>'+
       '<div class="r"><span class="chip">مسلّم في الفترة</span></div></div>'+
-      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>العرض</th><th>محتواه</th><th>تكلفة الوحدة</th><th>مسلّم</th><th>تكلفة المسلّم</th></tr></thead><tbody>'+ofRows+'</tbody></table></div>'+
+      '<div class="tbl-wrap"><table class="tbl cards"><thead><tr><th>العرض</th><th>محتواه</th><th>تكلفة الوحدة</th><th>مسلّم</th><th>تكلفة المسلّم</th></tr></thead><tbody>'+ofRows+'</tbody></table></div>'+
       '<div class="note">التسليمات بتتخصم من الأصناف أوتوماتيك من تاب orders · المرتجع مش بيتخصم، بيرجع للمخزون.</div></div>'+
     '<div class="card"><div class="card-head"><div><div class="cl">MOVEMENT</div><div class="ct">حركة كل صنف</div></div></div>'+
       '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الصنف</th><th>مسجّل</th><th>مخصوم</th><th>الرصيد</th></tr></thead><tbody>'+

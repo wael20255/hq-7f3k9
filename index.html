@@ -2347,7 +2347,7 @@ function renderGoals(){
     goalCard('تسديد الدين',g.paid,g.debt||1,'#5b9dff','اتسدد '+N(g.paid)+' · الباقي '+N(g.rem),
       'إجمالي الدين '+N(g.debt)+' ج · اتسدد '+N(g.paid)+' · الباقي '+N(g.rem))+
     goalCard('صافي ربح ٢٠٢٧',g.net,S3,'#f5c95e','فاضل '+N(Math.max(0,S3-g.net))+' · الهامش '+(margin==null?'—':P(margin)),
-      'إيراد مسلّم '+N(g.rev)+' + اشتراكات '+N(g.subs)+' − تكلفة منتج '+N(g.prod)+' − إعلانات '+N(g.ads)+' − شحن '+N(g.ship)+' − مرتجع '+N(g.retc)+' − مصروفات '+N(g.oth)+' = '+signed(g.net)+' ج'+(g.shipUnknown?' · '+g.shipUnknown+' أوردر مسلّم شحنه غير معروف (مش محسوب)':''));
+      'إيراد مسلّم '+N(g.rev)+' + اشتراكات '+N(g.subs)+' − تكلفة منتج '+N(g.prod)+' − إعلانات '+N(g.ads)+' − شحن '+N(g.ship)+' − مرتجع '+N(g.retc)+' − تحصيل '+N(g.cod)+' − مصروفات '+N(g.oth)+' = '+signed(g.net)+' ج'+(g.shipUnknown?' · '+g.shipUnknown+' أوردر مسلّم شحنه غير معروف (مش محسوب)':''));
   const h=(document.querySelector('.topbar')||{}).offsetHeight||78;
   document.documentElement.style.setProperty('--headH',h+'px');
 }

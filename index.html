@@ -1952,6 +1952,8 @@ function compute(from,to){
   const revenue=sum(del,o=>o.p);
   const decided=del.length+ret.length;
   const offerCostMap={};(D.offerCosts||[]).forEach(x=>{if(offerCostMap[x.name]===undefined)offerCostMap[x.name]=x.cost;});
+  /* الكورس المكثف = نفس مكونات باقة التحول (٢ كرياتين + ٢ جرين كوفي + ١ تثبيت) */
+  if(offerCostMap['الكورس المكثف']===undefined&&offerCostMap['باقة التحول']!==undefined)offerCostMap['الكورس المكثف']=offerCostMap['باقة التحول'];
   const unitCost=o=>offerCostMap[o.o]!==undefined?offerCostMap[o.o]:null;
   const productCost=sum(del.filter(o=>unitCost(o)!==null),unitCost);
   const productCostUnknown=del.filter(o=>unitCost(o)===null).length;
@@ -2474,6 +2476,7 @@ function goalData(){
   const del=all.filter(o=>o.s==='delivered'&&o.d>=st);
   const rev=del.reduce((s,o)=>s+o.p,0);
   const ocm={};(D.offerCosts||[]).forEach(x=>{if(ocm[x.name]===undefined)ocm[x.name]=x.cost;});
+  if(ocm['الكورس المكثف']===undefined&&ocm['باقة التحول']!==undefined)ocm['الكورس المكثف']=ocm['باقة التحول'];
   const prod=del.reduce((s,o)=>s+(ocm[o.o]!==undefined?ocm[o.o]:0),0);
   const inWin=d=>!st||!d||d>=st;
   const isAds=e=>String(e.ty||'').indexOf('إعلان')>=0&&String(e.ty).trim()!=='إعلانات';
@@ -2496,7 +2499,7 @@ function goalData(){
   const cod=rev*SHIP_COD;
   const cash=rev-prod-ads-oth-ship-retc-cod;
   const stock=(D.inv||[]).filter(i=>i.bal>0||i.val>0).reduce((a,b)=>a+(b.val||0),0);
-  const net=cash+stock;
+  const net=subs+cash+stock;
   const c=D.cash||{};
   const debt=c.debt||0, rem=c.remaining||0;
   return {rev,prod,ads,oth,subs,cash,stock,net,debt,rem,paid:Math.max(0,debt-rem),delivered:del.length,ship,retc,shipUnknown,cod};

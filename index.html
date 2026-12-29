@@ -1001,32 +1001,43 @@ function readTransit(rows) {
 }
 
 function readCash(rows) {
-  var out = { debt: 0, paid: 0, remaining: 0, toDebts: 0, toWork: 0, totalIn: 0, ok: false };
+  var out = { debt:0, paid:0, remaining:0, toDebts:0, toWork:0, totalIn:0, personal:0, inHand:0, debts:[], ledger:[], ok:false };
   if (!rows || !rows.length) return out;
-  var i, r;
   var has = function (row, v) { for (var j = 0; j < row.length; j++) { if (S(row[j]) === v) return true; } return false; };
-  var hdr = -1;
-  for (i = 0; i < rows.length; i++) { if (has(rows[i] || [], '\u0627\u0644\u0645\u0628\u0644\u063a \u0627\u0644\u0623\u0635\u0644\u064a')) { hdr = i; break; } }
-  if (hdr >= 0) {
-    for (i = hdr + 1; i < rows.length; i++) {
+  var i, r;
+  var sh = -1;
+  for (i = 0; i < rows.length; i++) { if (has(rows[i] || [], '\u0627\u0644\u0645\u0641\u0631\u0648\u0636 \u0641\u064a \u0625\u064a\u062f\u0643 \u062f\u0644\u0648\u0642\u062a\u064a')) { sh = i; break; } }
+  if (sh >= 0 && rows[sh + 1]) {
+    r = rows[sh + 1];
+    out.totalIn = num(r[0]); out.toWork = num(r[1]); out.toDebts = num(r[2]);
+    out.personal = num(r[3]); out.inHand = num(r[4]);
+  }
+  var dh = -1;
+  for (i = 0; i < rows.length; i++) { if (has(rows[i] || [], '\u0627\u0644\u0645\u0628\u0644\u063a \u0627\u0644\u0623\u0635\u0644\u064a')) { dh = i; break; } }
+  if (dh >= 0) {
+    for (i = dh + 1; i < rows.length; i++) {
       r = rows[i] || [];
-      if (S(r[6]) === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a') break;
-      if (!S(r[6])) continue;
-      out.debt += num(r[5]); out.paid += num(r[4]); out.remaining += num(r[3]);
+      var nm = S(r[0]);
+      if (!nm) continue;
+      if (nm === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a') break;
+      if (/^[\u0660-\u0669\d]\s*\)/.test(nm)) break;
+      var dv = num(r[1]), pv = num(r[2]), rv = num(r[3]);
+      out.debts.push({ name: nm, debt: dv, paid: pv, remaining: rv });
+      out.debt += dv; out.paid += pv; out.remaining += rv;
     }
   }
-  var mh = -1;
-  for (i = 0; i < rows.length; i++) { if (has(rows[i] || [], '\u0627\u0644\u0645\u0628\u0644\u063a \u0627\u0644\u062f\u0627\u062e\u0644')) { mh = i; break; } }
-  if (mh >= 0) {
-    for (i = mh + 1; i < rows.length; i++) {
+  var lh = -1;
+  for (i = 0; i < rows.length; i++) { var rr = rows[i] || []; if (S(rr[0]) === '\u0627\u0644\u062a\u0627\u0631\u064a\u062e' && has(rr, '\u0627\u0644\u0645\u0635\u062f\u0631')) { lh = i; break; } }
+  if (lh >= 0) {
+    for (i = lh + 1; i < rows.length; i++) {
       r = rows[i] || [];
-      if (S(r[5]) === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a' || S(r[6]) === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a') {
-        out.totalIn = num(r[4]); out.toDebts = num(r[2]); out.toWork = num(r[3]); break;
-      }
-      out.toDebts += num(r[2]); out.toWork += num(r[3]); out.totalIn += num(r[4]);
+      var d0 = S(r[0]);
+      if (!d0 || d0 === '\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a') continue;
+      if (!/\d/.test(d0)) continue;
+      out.ledger.push({ d: d0, src: S(r[1]), inAmt: num(r[2]), work: num(r[3]), debtAmt: num(r[4]), personal: num(r[5]), inHand: num(r[6]), note: S(r[7]) });
     }
   }
-  out.ok = !!(out.debt || out.paid || out.remaining || out.totalIn || out.toDebts || out.toWork);
+  out.ok = !!(out.debt || out.paid || out.remaining || out.totalIn || out.toDebts || out.toWork || out.inHand || out.ledger.length);
   return out;
 }
 
@@ -1684,23 +1695,43 @@ SEC.profit=function(C){
 };
 
 SEC.cashflow=function(C){
-  const k=D.cash||{debt:0,paid:0,remaining:0,toDebts:0,toWork:0,totalIn:0,ok:false};
-  const ratio=k.debt?k.paid/k.debt:0;
-  const kpi=(cl,val,sub,color)=>'<div class="kpi card"><div class="kpi-top"><span class="cl">'+cl+'</span></div><div class="kpi-val" style="color:'+(color||'#e9eff6')+'">'+val+'</div><div class="kpi-sub">'+sub+'</div></div>';
+  const k=D.cash||{};
+  const debts=k.debts||[];
+  const inHand=k.inHand||0;
+  const totalRatio=k.debt?k.paid/k.debt:0;
+  const row=(lbl,val,color)=>'<div class="row"><span>'+lbl+'</span><b style="color:'+(color||'#e9eff6')+'">'+N(val)+' ج</b></div>';
+  const bars=debts.length?debts.map(d=>{
+    const p=d.debt?d.paid/d.debt:0;
+    return '<div style="margin-bottom:16px">'+
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="font-size:13px">'+esc(d.name)+'</b>'+
+      '<span class="chip" style="margin-inline-start:auto">سداد <b class="num">'+P(p)+'</b></span></div>'+
+      '<div class="g-bar" style="margin:0 0 7px"><i style="width:'+(p*100).toFixed(1)+'%;background:linear-gradient(90deg,#5b9dff44,#5b9dff)"></i></div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#8e9cad">'+
+        '<span>الأصل <b class="num" style="color:#e9eff6">'+N(d.debt)+'</b></span>'+
+        '<span>مدفوع <b class="num" style="color:#3ee6a4">'+N(d.paid)+'</b></span>'+
+        '<span>متبقي <b class="num" style="color:#ff6f6f">'+N(d.remaining)+'</b></span>'+
+      '</div></div>';
+  }).join(''):'<div class="note">مفيش سطور ديون متقروءة من التاب.</div>';
   return '<section class="section" id="sec-cashflow">'+
-  '<div class="sec-head"><div class="sec-num">05</div><div class="sec-titles"><h2>الكاش فلو</h2><p>تاب الكاش فلو · الديون وحركة الكاش — إجماليات بس، من غير أسماء</p></div>'+
-    '<div class="sec-meta"><span class="chip '+(k.ok?'good':'')+'">'+(k.ok?'مقروء من الشيت':'مش متقري')+'</span><span class="chip">نسبة السداد <b>'+P(ratio)+'</b></span></div></div>'+
-  '<div class="grid g4">'+
-    kpi('TOTAL DEBT',N(k.debt),'إجمالي الدين','#ff9f45')+
-    kpi('PAID',N(k.paid),'إجمالي المدفوع','#3ee6a4')+
-    kpi('REMAINING',N(k.remaining),'إجمالي المتبقي','#ff6f6f')+
-    kpi('REPAY RATE',P(ratio),'نسبة السداد الكلية','#5b9dff')+
+  '<div class="sec-head"><div class="sec-num">05</div><div class="sec-titles"><h2>الكاش فلو</h2><p>تاب الكاش فلو · المفروض في إيدك والديون — إجماليات بس</p></div>'+
+    '<div class="sec-meta"><span class="chip '+(k.ok?'good':'')+'">'+(k.ok?'مقروء من الشيت':'مش متقري')+'</span><span class="chip">نسبة السداد <b>'+P(totalRatio)+'</b></span><span class="chip">إجمالي الدين <b>'+N(k.debt||0)+' ج</b></span></div></div>'+
+  '<div class="grid g21">'+
+    '<div class="card"><div class="card-head"><div><div class="cl">IN HAND</div><div class="ct">المفروض في إيدك دلوقتي</div></div></div>'+
+      '<div class="kpi-val" style="font-size:44px;color:'+(inHand<0?'#ff6f6f':'#3ee6a4')+'">'+N(inHand)+'<small> ج</small></div>'+
+      '<div class="kv mt">'+
+        row('إجمالي اللي دخل',k.totalIn||0,'#5b9dff')+
+        row('اللي راح للشغل',k.toWork||0,'#3ee6a4')+
+        row('اللي اتدفع دين',k.toDebts||0,'#ff9f45')+
+        row('مصاريف شخصية',k.personal||0,'#a78bfa')+
+      '</div>'+
+      '<div class="note">«في إيدي» = الداخل − للشغل − للدين − مصروف شخصي. محسوبة في الشيت، والصفحة بتقراها زي ما هي.</div></div>'+
+    '<div class="card"><div class="card-head"><div><div class="cl">DEBTS</div><div class="ct">الديون — المدفوع والمتبقي</div></div></div>'+
+      bars+
+      '<div class="kv mt"><div class="row"><span>إجمالي الدين</span><b style="color:#ff9f45">'+N(k.debt||0)+' ج</b></div>'+
+      '<div class="row"><span>إجمالي المدفوع</span><b style="color:#3ee6a4">'+N(k.paid||0)+' ج</b></div>'+
+      '<div class="row"><span>إجمالي المتبقي</span><b style="color:#ff6f6f">'+N(k.remaining||0)+' ج</b></div></div></div>'+
   '</div>'+
-  '<div class="card mt"><div class="card-head"><div><div class="cl">CASH MOVEMENT</div><div class="ct">اللي دخل واتوزّع — من حركة الكاش</div></div><div class="r num" style="font-size:11.5px;color:#5d6b7b">إجمالي الداخل '+N(k.totalIn)+' ج</div></div>'+
-    '<div class="kv"><div class="row"><span>راح للديون</span><b style="color:#ff9f45">'+N(k.toDebts)+' ج</b></div>'+
-    '<div class="row"><span>راح للشغل</span><b style="color:#3ee6a4">'+N(k.toWork)+' ج</b></div></div>'+
-    (k.ok?'<div class="note">التوزيع ٥٠٪ شغل و٥٠٪ ديون. الصفحة بتعرض الإجماليات بس — الأسماء والدفعات في الشيت.</div>':'<div class="note">تاب «الكاش فلو» مش متقري أو فاضي — الأرقام صفر لحد ما يتكتب فيه، وباقي الصفحة شغالة عادي.</div>')+
-  '</div>'+
+  (k.ok?'':'<div class="card mt"><div class="note">تاب «الكاش فلو» مش متقري أو فاضي — الأرقام صفر لحد ما يتكتب فيه، وباقي الصفحة شغالة عادي.</div></div>')+
   '</section>';
 };
 

@@ -676,6 +676,16 @@ function readAll(ss) {
 function readOrders(ss) {
   var rows = tab(ss, 'orders');
   var out = [];
+  /* header map: shipping columns are found by name so a moved/re-added column still works */
+  var H = {};
+  for (var h = 0; h < Math.min(rows.length, 6); h++) {
+    var hr = rows[h] || [];
+    for (var hj = 0; hj < hr.length; hj++) { var hn = S(hr[hj]); if (hn) H[hn] = hj; }
+    if (H['order_id'] !== undefined) break;
+  }
+  var cShip = H['تكلفة الشحن'] !== undefined ? H['تكلفة الشحن'] : -1;
+  var cDiff = H['فرق الشحن'] !== undefined ? H['فرق الشحن'] : -1;
+  var cRet = H['تكلفة المرتجع'] !== undefined ? H['تكلفة المرتجع'] : -1;
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
     if (!r || !S(r[1])) continue;
@@ -697,9 +707,9 @@ function readOrders(ss) {
       id: S(r[0]) || '—',
       st: st,
       wb: S(r[12]).substring(0, 24),
-      sc: numOr(r[13]),
-      sd: numOr(r[14]),
-      rc: numOr(r[15])
+      sc: cShip >= 0 ? numOr(r[cShip]) : null,
+      sd: cDiff >= 0 ? numOr(r[cDiff]) : null,
+      rc: cRet >= 0 ? numOr(r[cRet]) : null
     });
   }
   out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
@@ -1588,7 +1598,7 @@ SEC.profit=function(C){
       '<tr><td class="strong">تكلفة المرتجع</td><td data-label="الأساس">'+N(C.returned.n-C.retShipUnknown)+' أوردر مرتجع</td><td class="n" data-label="المبلغ">'+N(C.retCost)+' ج</td><td class="n" data-label="للعوردر">'+N(C.returned.n-C.retShipUnknown?C.retCost/(C.returned.n-C.retShipUnknown):0)+' ج</td></tr>'+
       '<tr><td class="strong">شحن غير معروف</td><td data-label="الأساس">'+N(C.shipUnknown)+' أوردر مسلّم</td><td class="n" data-label="المبلغ" style="color:#ff9f45">مش محسوب</td><td class="n" data-label="للعوردر">—</td></tr>'+
     '</tbody></table></div>'+
-    '<div class="note">الشحن بيتحسب من محافظة العميل على تعريفة J&amp;T في تاب «الشحن» · '+(C.shipUnknown?'<b style="color:#ff9f45">'+C.shipUnknown+' أوردر عنوانه من غير محافظة فشحنه مش معروف ومش محسوب صفر</b> — ده بيقلل دقة الصافي بحوالي '+N(Math.round(94*C.shipUnknown))+' ج.':'كل الأوردرات المسلّمة شحنها معروف.')+'</div></div>'+
+    '<div class="note">'+(C.delivered.n&&C.shipUnknown===C.delivered.n?'<b style="color:#ff6f6f">أعمدة الشحن («تكلفة الشحن / فرق الشحن / تكلفة المرتجع») مش موجودة في تاب orders دلوقتي — الشحن مش داخل الحساب خالص.</b> ':'')+'الشحن بيتحسب من محافظة العميل على تعريفة J&amp;T في تاب «الشحن» · '+(C.shipUnknown?'<b style="color:#ff9f45">'+C.shipUnknown+' أوردر عنوانه من غير محافظة فشحنه مش معروف ومش محسوب صفر</b> — ده بيقلل دقة الصافي بحوالي '+N(Math.round(94*C.shipUnknown))+' ج.':'كل الأوردرات المسلّمة شحنها معروف.')+'</div></div>'+
   '</div></section>';
 };
 

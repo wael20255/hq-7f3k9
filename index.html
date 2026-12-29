@@ -85,6 +85,17 @@ a{color:inherit;text-decoration:none}
 .tb-title h1{margin:0;font-size:15.5px;font-weight:600;letter-spacing:-.01em}
 .tb-title span{font-size:11px;color:var(--dim2);font-family:'Space Grotesk',sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .tb-spacer{flex:1}
+/* ---------- goals bar (sticky, lives in the header) ---------- */
+.goals{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:2px}
+.goal{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:13px;padding:8px 12px 9px;min-width:0}
+.g-top{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+.g-lab{font-size:10.5px;color:var(--dim2);letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-pct{font-family:'Space Grotesk',sans-serif;font-size:12.5px;font-weight:600;letter-spacing:.01em}
+.g-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.07);margin:7px 0 6px;overflow:hidden}
+.g-bar i{display:block;height:100%;border-radius:99px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.g-bot{display:flex;align-items:baseline;gap:8px;justify-content:space-between;white-space:nowrap}
+.g-val{font-family:'Space Grotesk',sans-serif;font-size:15.5px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.g-sub{font-size:10px;color:var(--dim2);overflow:hidden;text-overflow:ellipsis}
 .live{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--mint);background:rgba(62,230,164,.08);border:1px solid rgba(62,230,164,.22);padding:6px 11px;border-radius:999px}
 .live i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint);animation:pulse 2.4s infinite}
 .seg{display:flex;align-items:center;gap:2px;padding:3px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px}
@@ -102,7 +113,7 @@ a{color:inherit;text-decoration:none}
 
 /* ---------- layout ---------- */
 main{padding:22px 26px 60px;max-width:1640px}
-.section{margin-bottom:38px;scroll-margin-top:78px}
+.section{margin-bottom:38px;scroll-margin-top:calc(var(--headH,78px) + 10px)}
 .sec-head{display:flex;align-items:flex-end;gap:14px;margin:0 2px 14px;flex-wrap:wrap}
 .sec-num{
   font-family:'Space Grotesk',sans-serif;font-size:42px;line-height:.9;font-weight:700;color:transparent;
@@ -390,6 +401,10 @@ footer .sep{opacity:.4}
   .rail{display:none}
   main{padding:14px 13px 84px}
   .topbar{padding:10px 13px;gap:10px}
+  .goals{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:1px}
+  .goals::-webkit-scrollbar{display:none}
+  .goal{flex:0 0 74%;scroll-snap-align:start;padding:7px 10px 8px}
+  .g-val{font-size:14px}
   .tb-title{min-width:0}
   .seg{order:3;width:100%;overflow:auto}
   .dates{display:flex;order:4;width:100%}
@@ -470,6 +485,7 @@ footer .sep{opacity:.4}
       <span>←</span>
       <input type="date" id="to" aria-label="لتاريخ">
     </div>
+    <div class="goals" id="goals"></div>
   </header>
 
   <main id="app"></main>
@@ -2184,6 +2200,46 @@ function initInventory(){
   movPaint();
 }
 
+/* ================= goals: cumulative from the start line, ignores the page filter ================= */
+function goalData(){
+  const all=(D&&(D.ordersAll||D.orders))||[];
+  const st=START||'0000-01-01';
+  const del=all.filter(o=>o.s==='delivered'&&o.d>=st);
+  const rev=del.reduce((s,o)=>s+o.p,0);
+  const prod=del.reduce((s,o)=>s+(COST[o.o]||0),0);
+  const isAds=e=>String(e.ty||'').indexOf('إعلان')>=0;
+  const ads=(D.ads||[]).reduce((s,a)=>s+a.sp,0)+(D.expenses||[]).filter(isAds).reduce((s,e)=>s+e.amt,0);
+  const oth=(D.expenses||[]).filter(e=>!isAds(e)).reduce((s,e)=>s+e.amt,0);
+  const subs=(D.subs||[]).reduce((s,x)=>s+x.paid,0);
+  const net=rev+subs-prod-ads-oth;
+  const c=D.cash||{};
+  const debt=c.debt||0, rem=c.remaining||0;
+  return {rev,prod,ads,oth,subs,net,debt,rem,paid:Math.max(0,debt-rem),delivered:del.length};
+}
+function goalCard(label,val,target,color,sub,tip){
+  const pct=target>0?Math.max(0,Math.min(1,val/target)):0;
+  return '<div class="goal" title="'+esc(tip||'')+'">'+
+    '<div class="g-top"><span class="g-lab">'+label+'</span><span class="g-pct" style="color:'+color+'">'+P(pct)+'</span></div>'+
+    '<div class="g-bar"><i style="width:'+(pct*100).toFixed(1)+'%;background:linear-gradient(90deg,'+color+'44,'+color+')"></i></div>'+
+    '<div class="g-bot"><span class="g-val" style="color:'+(val<0?'#ff6f6f':'#fff')+'">'+signed(val)+'</span><span class="g-sub">'+sub+'</span></div>'+
+  '</div>';
+}
+function renderGoals(){
+  const box=document.getElementById('goals'); if(!box)return;
+  if(!D){box.innerHTML='';return;}
+  const g=goalData();
+  const S1=5000000,S3=1500000;
+  box.innerHTML=
+    goalCard('مبيعات ٢٠٢٧',g.rev,S1,'#3ee6a4','من '+N(S1)+' · فاضل '+N(Math.max(0,S1-g.rev)),
+      g.delivered+' أوردر مسلّم من خط البداية ('+shortDate(START||TODAY)+') = '+N(g.rev)+' ج')+
+    goalCard('تسديد الدين',g.paid,g.debt||1,'#5b9dff','اتسدد '+N(g.paid)+' · الباقي '+N(g.rem),
+      'إجمالي الدين '+N(g.debt)+' ج · اتسدد '+N(g.paid)+' · الباقي '+N(g.rem))+
+    goalCard('صافي ربح ٢٠٢٧',g.net,S3,'#f5c95e','من '+N(S3)+' · فاضل '+N(Math.max(0,S3-g.net)),
+      'إيراد مسلّم '+N(g.rev)+' + اشتراكات '+N(g.subs)+' − تكلفة منتج '+N(g.prod)+' − إعلانات '+N(g.ads)+' − مصروفات '+N(g.oth)+' = '+signed(g.net)+' ج');
+  const h=(document.querySelector('.topbar')||{}).offsetHeight||78;
+  document.documentElement.style.setProperty('--headH',h+'px');
+}
+
 /* ---------- render ---------- */
 
 function render(){
@@ -2194,6 +2250,7 @@ function render(){
   let html='';
   order.forEach(k=>{if(!only||only===k||only==='all'){if(SEC[k])html+=SEC[k](C);}});
   document.getElementById('app').innerHTML=html;
+  try{renderGoals();}catch(e){console.warn('goals',e);}
   if(only)document.body.classList.add('only-one');
   drawAll(C);
   try{initOrders();}catch(e){console.warn('orders init',e);}

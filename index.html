@@ -270,6 +270,10 @@ table.tbl td.wide{white-space:normal;max-width:260px}
 .ordbar .srch input{width:100%;max-width:none}
 .ordbar .srch input::-webkit-search-cancel-button{display:none}
 .ordbar .x{background:none;border:0;color:var(--dim2);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+.ordpre{display:flex;align-items:center;gap:2px;padding:3px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;height:34px}
+.ordpre button{font:inherit;font-size:11.5px;color:var(--dim);background:none;border:0;padding:5px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.ordpre button:hover{color:var(--txt)}
+.ordpre button.on{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04));color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.12) inset}
 .ordchips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .ordchips button{font:inherit;font-size:11.5px;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .ordchips button:hover{color:var(--txt)}
@@ -1373,6 +1377,13 @@ SEC.orders=function(C){
   '<div class="card mt" id="ordExplorer"><div class="card-head"><div><div class="cl">ALL ORDERS</div><div class="ct">كل الأوردرات — بحث وفلاتر</div></div>'+
     '<div class="r" id="ordTotals"></div></div>'+
     '<div class="ordbar">'+
+      '<div class="ordpre" id="ordPre">'+
+        '<button type="button" data-p="today">النهاردة</button>'+
+        '<button type="button" data-p="7">٧ أيام</button>'+
+        '<button type="button" data-p="30">٣٠ يوم</button>'+
+        '<button type="button" data-p="month">الشهر</button>'+
+        '<button type="button" data-p="all">كل الفترة</button>'+
+      '</div>'+
       '<div class="fld srch"><input id="ordQ" type="search" placeholder="دوّر: order id · بوليصة · عرض · محافظة · حالة" autocomplete="off" aria-label="بحث في الأوردرات"><button class="x" id="ordQx" aria-label="مسح البحث" hidden>×</button></div>'+
       '<div class="fld"><label>من</label><input type="date" id="ordFrom" aria-label="من تاريخ"></div>'+
       '<div class="fld"><label>لـ</label><input type="date" id="ordTo" aria-label="لتاريخ"></div>'+
@@ -1883,10 +1894,14 @@ function ordPaint(){
   const tot=document.getElementById('ordTotals');
   if(tot){
     const active=!!(ORD.q||ORD.st.length||ORD.offer||ORD.gov||ORD.min!=null||ORD.max!=null);
-    tot.innerHTML='<span class="chip">'+N(list.length)+' نتيجة</span><span class="chip">'+N(val)+' ج</span>'+(active?'<span class="chip warn">فلتر شغال</span>':'');
+    tot.innerHTML='<span class="chip">'+N(list.length)+' نتيجة</span><span class="chip">'+N(val)+' ج</span>'+
+      (ORD.autoWide?'<span class="chip warn">مفيش أوردرات النهاردة — بتبين آخر ٧ أيام</span>':'')+
+      (active?'<span class="chip warn">فلتر شغال</span>':'');
   }
   const mb=document.getElementById('ordMore');
   if(mb){const rest=list.length-shown;mb.hidden=rest<=0;mb.textContent='شوف المزيد · فاضل '+N(rest);}
+  const ap=ordPresetActive();
+  document.querySelectorAll('#ordPre button').forEach(b=>b.classList.toggle('on',b.dataset.p===ap));
   document.querySelectorAll('#ordTbl th.srt').forEach(th=>{
     const on=th.dataset.k===ORD.sort;
     th.classList.toggle('on',on);
@@ -1894,6 +1909,21 @@ function ordPaint(){
     if(i)i.textContent=on?(ORD.dir>0?'↑':'↓'):'↕';
   });
   ordWriteURL();
+}
+function ordRange(p){
+  const t=TODAY;
+  if(p==='today')return [t,t];
+  if(p==='7')return [addDays(t,-6),t];
+  if(p==='30')return [addDays(t,-29),t];
+  if(p==='month')return [t.slice(0,7)+'-01',t];
+  const a=ordAll();let f=a.length?a[0].d:t;
+  a.forEach(o=>{if(o.d<f)f=o.d;});
+  return [f,t];
+}
+function ordPresetActive(){
+  const ps=['today','7','30','month','all'];
+  for(let i=0;i<ps.length;i++){const r=ordRange(ps[i]);if(r[0]===ORD.from&&r[1]===ORD.to)return ps[i];}
+  return '';
 }
 function ordReadURL(){
   const p=new URLSearchParams(location.search);
@@ -1925,7 +1955,10 @@ function ordWriteURL(){
 function initOrders(){
   const root=document.getElementById('ordExplorer'); if(!root)return;
   if(!ORD.inited){ORD.inited=true;try{ordReadURL();}catch(e){}}
-  if(!ORD.from||!ORD.to){ORD.from=state.from;ORD.to=state.to;}
+  if(!ORD.from||!ORD.to){
+    ORD.from=state.from;ORD.to=state.to;
+    if(ORD.from===TODAY&&ORD.to===TODAY&&!ordAll().some(o=>o.d===TODAY)){ORD.from=addDays(TODAY,-6);ORD.autoWide=true;}
+  }
   if(ORD.sig!==state.from+'|'+state.to){ORD.from=state.from;ORD.to=state.to;ORD.shown=ordStep();}
   ORD.sig=state.from+'|'+state.to;
   if(!ORD.shown)ORD.shown=ordStep();
@@ -1955,10 +1988,18 @@ function initOrders(){
   if(mn)mn.value=ORD.min==null?'':ORD.min;
   if(mx)mx.value=ORD.max==null?'':ORD.max;
   const repaint=()=>{ORD.shown=ordStep();ordPaint();};
+  const pre=document.getElementById('ordPre');
+  if(pre)pre.onclick=(e)=>{
+    const b=e.target.closest('button');if(!b)return;
+    const r=ordRange(b.dataset.p);
+    ORD.from=r[0];ORD.to=r[1];ORD.autoWide=false;
+    if(fd)fd.value=ORD.from; if(td)td.value=ORD.to;
+    repaint();
+  };
   if(q)q.oninput=()=>{ORD.q=q.value;if(qx)qx.hidden=!q.value;repaint();};
   if(qx)qx.onclick=()=>{ORD.q='';q.value='';qx.hidden=true;repaint();q.focus();};
-  if(fd)fd.onchange=()=>{ORD.from=fd.value||ORD.from;if(ORD.from>ORD.to){const t=ORD.from;ORD.from=ORD.to;ORD.to=t;td.value=ORD.to;}repaint();};
-  if(td)td.onchange=()=>{ORD.to=td.value||ORD.to;if(ORD.from>ORD.to){const t=ORD.to;ORD.to=ORD.from;ORD.from=t;fd.value=ORD.from;}repaint();};
+  if(fd)fd.onchange=()=>{ORD.autoWide=false;ORD.from=fd.value||ORD.from;if(ORD.from>ORD.to){const t=ORD.from;ORD.from=ORD.to;ORD.to=t;td.value=ORD.to;}repaint();};
+  if(td)td.onchange=()=>{ORD.autoWide=false;ORD.to=td.value||ORD.to;if(ORD.from>ORD.to){const t=ORD.to;ORD.to=ORD.from;ORD.from=t;fd.value=ORD.from;}repaint();};
   if(of)of.onchange=()=>{ORD.offer=of.value;repaint();};
   if(gv)gv.onchange=()=>{ORD.gov=gv.value;repaint();};
   if(mn)mn.oninput=()=>{ORD.min=mn.value===''?null:Number(mn.value);repaint();};

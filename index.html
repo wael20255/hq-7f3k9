@@ -1447,16 +1447,40 @@ SEC.inventory=function(C){
       '<div class="r"><span class="chip">مسلّم في الفترة</span></div></div>'+
       '<div class="tbl-wrap"><table class="tbl cards"><thead><tr><th>العرض</th><th>محتواه</th><th>تكلفة الوحدة</th><th>مسلّم</th><th>تكلفة المسلّم</th></tr></thead><tbody>'+ofRows+'</tbody></table></div>'+
       '<div class="note">التسليمات بتتخصم من الأصناف أوتوماتيك من تاب orders · المرتجع مش بيتخصم، بيرجع للمخزون.</div></div>'+
-    '<div class="card"><div class="card-head"><div><div class="cl">MOVEMENT</div><div class="ct">حركة كل صنف</div></div></div>'+
-      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الصنف</th><th>مسجّل</th><th>مخصوم</th><th>الرصيد</th></tr></thead><tbody>'+
-      items.map(it=>'<tr><td class="strong">'+esc(it.name)+'</td><td class="n">'+N(it.mov||0)+'</td><td class="n">'+N(it.ded||0)+'</td><td class="n">'+N(it.bal)+'</td></tr>').join('')+
-      '</tbody></table></div>'+
-      '<div class="cl" style="font-family:\'Space Grotesk\',sans-serif;font-size:9.5px;letter-spacing:.16em;color:#5d6b7b;margin:14px 0 6px">LEDGER</div>'+
-      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>التاريخ</th><th>الحركة</th><th>الصنف</th><th>الكمية</th><th>المسؤول</th></tr></thead><tbody>'+
-      ((D.moves||[]).map(m=>'<tr><td class="n">'+esc(String(m.ts).slice(0,10))+'</td><td>'+esc(m.kind)+'</td><td class="strong">'+esc(m.item)+'</td><td class="n">'+N(m.qty)+'</td><td>'+esc(m.who)+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">مفيش حركات مسجلة</td></tr>')+
-      '</tbody></table></div>'+
-      '<div class="note">آخر حركة مسجلة: '+esc(items.length&&items[0].last?items[0].last:'—')+' · الرصيد الافتتاحي ٧ ديسمبر: ٥٠ من كل صنف.</div></div>'+
-  '</div></section>';
+    '<div class="card"><div class="card-head"><div><div class="cl">ITEMS</div><div class="ct">الأصناف والرصيد</div></div>'+
+      '<div class="r" id="invTotals"></div></div>'+
+      '<div class="ordbar"><div class="ordline">'+
+        '<div class="ordpre" id="invLow"><button type="button" data-low="0" class="on">كل الأصناف</button><button type="button" data-low="1">تحت الحد</button></div>'+
+        '<div class="fld srch"><input id="invQ" type="search" placeholder="دوّر على صنف" autocomplete="off" aria-label="بحث في الأصناف"><button class="x" id="invQx" aria-label="مسح" hidden>×</button></div>'+
+      '</div></div>'+
+      '<div class="tbl-wrap"><table class="tbl cards" id="invTbl"><thead><tr>'+
+        '<th class="srt" data-k="name">الصنف<i>↕</i></th>'+
+        '<th class="srt" data-k="mov">مسجّل<i>↕</i></th>'+
+        '<th class="srt" data-k="ded">مخصوم<i>↕</i></th>'+
+        '<th class="srt" data-k="bal">الرصيد<i>↕</i></th>'+
+        '<th class="srt" data-k="wh">سعر الوحدة<i>↕</i></th>'+
+        '<th class="srt" data-k="val">قيمة المخزون<i>↕</i></th>'+
+      '</tr></thead><tbody id="invRows"></tbody></table></div>'+
+      '<div class="note">الحد الأدنى ١٥ وحدة · الرصيد = افتتاحي + توريد − تالف − مخصوم للتسليمات.</div></div>'+
+  '</div>'+
+  '<div class="card mt"><div class="card-head"><div><div class="cl">LEDGER</div><div class="ct">دفتر الحركة</div></div>'+
+    '<div class="r" id="movTotals"></div></div>'+
+    '<div class="ordbar"><div class="ordline">'+
+      '<div class="fld srch"><input id="movQ" type="search" placeholder="دوّر: صنف · نوع الحركة · المسؤول · ملاحظة" autocomplete="off" aria-label="بحث في دفتر الحركة"><button class="x" id="movQx" aria-label="مسح" hidden>×</button></div>'+
+      '<div class="fld"><label>الصنف</label><select id="movItem" aria-label="الصنف"></select></div>'+
+      '<div class="fld"><label>الحركة</label><select id="movKind" aria-label="نوع الحركة"></select></div>'+
+      '<div class="fld"><label>من</label><input type="date" id="movFrom" aria-label="من تاريخ"></div>'+
+      '<div class="fld"><label>لـ</label><input type="date" id="movTo" aria-label="لتاريخ"></div>'+
+    '</div></div>'+
+    '<div class="tbl-wrap"><table class="tbl cards" id="movTbl"><thead><tr>'+
+      '<th class="srt" data-k="ts">الوقت<i>↕</i></th>'+
+      '<th class="srt" data-k="kind">الحركة<i>↕</i></th>'+
+      '<th class="srt" data-k="item">الصنف<i>↕</i></th>'+
+      '<th class="srt" data-k="qty">الكمية<i>↕</i></th>'+
+      '<th>المسؤول</th><th>ملاحظة</th>'+
+    '</tr></thead><tbody id="movRows"></tbody></table></div>'+
+    '<div class="ordfoot"><span id="movCount" class="num" style="font-size:11.5px;color:var(--dim2)"></span><button class="ordmore" id="movMore" type="button">شوف المزيد</button></div></div>'+
+  '</section>';
 };
 
 SEC.profit=function(C){
@@ -2030,6 +2054,138 @@ function initOrders(){
   ordPaint();
 }
 
+/* ================= inventory + ledger explorers ================= */
+const INV={q:'',low:false,sort:'bal',dir:1};
+const MOV={q:'',item:'',kind:'',from:'',to:'',sort:'ts',dir:-1,shown:25};
+function invPaint(){
+  const body=document.getElementById('invRows'); if(!body)return;
+  const q=INV.q.trim().toLowerCase();
+  const list=(D.inv||[]).filter(it=>{
+    if(INV.low&&!(it.bal<15))return false;
+    if(q&&(it.name+' '+(it.note||'')).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+  list.sort((a,b)=>{
+    const x=a[INV.sort],y=b[INV.sort];
+    if(typeof x==='number'&&typeof y==='number')return (x-y)*INV.dir;
+    const s1=String(x==null?'':x),s2=String(y==null?'':y);
+    return s1<s2?-INV.dir:s1>s2?INV.dir:0;
+  });
+  body.innerHTML=list.length?list.map(it=>'<tr>'+
+    '<td class="who">'+esc(it.name)+'<small>'+(it.bal<15?'تحت الحد · ':'')+'آخر حركة '+esc(it.last||'—')+'</small></td>'+
+    '<td class="n" data-label="مسجّل">'+N(it.mov||0)+'</td>'+
+    '<td class="n" data-label="مخصوم">'+N(it.ded||0)+'</td>'+
+    '<td class="n" data-label="الرصيد">'+(it.bal<15?'<span style="color:#ff6f6f">'+N(it.bal)+'</span>':N(it.bal))+'</td>'+
+    '<td class="n" data-label="سعر الوحدة">'+N(it.wh)+'</td>'+
+    '<td class="n" data-label="قيمة المخزون">'+N(it.val)+'</td>'+
+  '</tr>').join(''):'<tr><td colspan="6" class="empty">مفيش صنف يطابق البحث</td></tr>';
+  const units=list.reduce((s,i)=>s+(i.bal||0),0),val=list.reduce((s,i)=>s+(i.val||0),0);
+  const t=document.getElementById('invTotals');
+  if(t)t.innerHTML='<span class="chip">'+N(list.length)+' صنف</span><span class="chip">'+N(units)+' وحدة</span><span class="chip">'+N(val)+' ج</span>';
+  document.querySelectorAll('#invTbl th.srt').forEach(th=>{
+    const on=th.dataset.k===INV.sort;th.classList.toggle('on',on);
+    const i=th.querySelector('i');if(i)i.textContent=on?(INV.dir>0?'↑':'↓'):'↕';
+  });
+}
+function movList(){
+  const q=MOV.q.trim().toLowerCase();
+  const out=(D.moves||[]).filter(m=>{
+    if(MOV.item&&m.item!==MOV.item)return false;
+    if(MOV.kind&&m.kind!==MOV.kind)return false;
+    if(MOV.from&&String(m.ts).slice(0,10)<MOV.from)return false;
+    if(MOV.to&&String(m.ts).slice(0,10)>MOV.to)return false;
+    if(q&&(m.item+' '+m.kind+' '+m.who+' '+(m.note||'')+' '+(m.ref||'')).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+  const k=MOV.sort,dir=MOV.dir;
+  out.sort((a,b)=>{
+    const x=a[k],y=b[k];
+    if(typeof x==='number'&&typeof y==='number')return (x-y)*dir;
+    const s1=String(x==null?'':x),s2=String(y==null?'':y);
+    return s1<s2?-dir:s1>s2?dir:0;
+  });
+  return out;
+}
+function movPaint(){
+  const body=document.getElementById('movRows'); if(!body)return;
+  const list=movList();
+  const shown=Math.min(list.length,MOV.shown);
+  body.innerHTML=list.length?list.slice(0,shown).map(m=>'<tr>'+
+    '<td class="mono">'+esc(String(m.ts).slice(0,16))+'</td>'+
+    '<td data-label="الحركة"><span class="pill none">'+esc(m.kind||'—')+'</span></td>'+
+    '<td class="strong" data-label="الصنف">'+esc(m.item||'—')+'</td>'+
+    '<td class="n" data-label="الكمية">'+N(m.qty)+'</td>'+
+    '<td data-label="المسؤول">'+esc(m.who||'—')+'</td>'+
+    '<td class="wide" data-label="ملاحظة">'+esc(m.note||'—')+'</td>'+
+  '</tr>').join(''):'<tr><td colspan="6" class="empty">مفيش حركة تطابق الفلتر</td></tr>';
+  const inn=list.filter(m=>m.qty>0).reduce((s,m)=>s+m.qty,0);
+  const outq=list.filter(m=>m.qty<0).reduce((s,m)=>s+Math.abs(m.qty),0);
+  const t=document.getElementById('movTotals');
+  if(t)t.innerHTML='<span class="chip">'+N(list.length)+' حركة</span><span class="chip good">داخل <b>'+N(inn)+'</b></span><span class="chip bad">خارج <b>'+N(outq)+'</b></span>';
+  const c=document.getElementById('movCount');
+  if(c)c.innerHTML='بتبين <b style="color:#e9eff6">'+N(shown)+'</b> من <b style="color:#e9eff6">'+N(list.length)+'</b> حركة';
+  const mb=document.getElementById('movMore');
+  if(mb){const rest=list.length-shown;mb.hidden=rest<=0;mb.textContent='شوف المزيد · فاضل '+N(rest);}
+  document.querySelectorAll('#movTbl th.srt').forEach(th=>{
+    const on=th.dataset.k===MOV.sort;th.classList.toggle('on',on);
+    const i=th.querySelector('i');if(i)i.textContent=on?(MOV.dir>0?'↑':'↓'):'↕';
+  });
+}
+function initInventory(){
+  const root=document.getElementById('invRows'); if(!root)return;
+  const q=document.getElementById('invQ'),qx=document.getElementById('invQx');
+  const low=document.getElementById('invLow');
+  if(q)q.value=INV.q;
+  if(qx)qx.hidden=!INV.q;
+  if(q)q.oninput=()=>{INV.q=q.value;if(qx)qx.hidden=!q.value;invPaint();};
+  if(qx)qx.onclick=()=>{INV.q='';q.value='';qx.hidden=true;invPaint();q.focus();};
+  if(low)low.onclick=(e)=>{
+    const b=e.target.closest('button');if(!b)return;
+    INV.low=b.dataset.low==='1';
+    low.querySelectorAll('button').forEach(x=>x.classList.toggle('on',(x.dataset.low==='1')===INV.low));
+    invPaint();
+  };
+  document.querySelectorAll('#invTbl th.srt').forEach(th=>{
+    th.onclick=()=>{const k=th.dataset.k;if(INV.sort===k)INV.dir=-INV.dir;else{INV.sort=k;INV.dir=(k==='name')?1:-1;}invPaint();};
+  });
+  invPaint();
+
+  const mq=document.getElementById('movQ'),mqx=document.getElementById('movQx');
+  const mi=document.getElementById('movItem'),mk=document.getElementById('movKind');
+  const mf=document.getElementById('movFrom'),mt=document.getElementById('movTo');
+  const mm=document.getElementById('movMore');
+  if(mi&&!mi.dataset.built){
+    const names={};(D.inv||[]).forEach(it=>{names[it.name]=1;});(D.moves||[]).forEach(m=>{if(m.item)names[m.item]=1;});
+    const arr=Object.keys(names);
+    mi.innerHTML='<option value="">كل الأصناف</option>'+arr.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+    mi.dataset.built='1';
+  }
+  if(mk&&!mk.dataset.built){
+    const kinds={};(D.moves||[]).forEach(m=>{if(m.kind)kinds[m.kind]=1;});
+    mk.innerHTML='<option value="">كل الحركات</option>'+Object.keys(kinds).map(k=>'<option value="'+esc(k)+'">'+esc(k)+'</option>').join('');
+    mk.dataset.built='1';
+  }
+  if(mq)mq.value=MOV.q;
+  if(mqx)mqx.hidden=!MOV.q;
+  if(mi)mi.value=MOV.item;
+  if(mk)mk.value=MOV.kind;
+  if(mf)mf.value=MOV.from;
+  if(mt)mt.value=MOV.to;
+  const repaint=()=>{MOV.shown=ordStep();movPaint();};
+  if(mq)mq.oninput=()=>{MOV.q=mq.value;if(mqx)mqx.hidden=!mq.value;repaint();};
+  if(mqx)mqx.onclick=()=>{MOV.q='';mq.value='';mqx.hidden=true;repaint();mq.focus();};
+  if(mi)mi.onchange=()=>{MOV.item=mi.value;repaint();};
+  if(mk)mk.onchange=()=>{MOV.kind=mk.value;repaint();};
+  if(mf)mf.onchange=()=>{MOV.from=mf.value;repaint();};
+  if(mt)mt.onchange=()=>{MOV.to=mt.value;repaint();};
+  if(mm)mm.onclick=()=>{MOV.shown+=ordStep();movPaint();};
+  document.querySelectorAll('#movTbl th.srt').forEach(th=>{
+    th.onclick=()=>{const k=th.dataset.k;if(MOV.sort===k)MOV.dir=-MOV.dir;else{MOV.sort=k;MOV.dir=(k==='qty')?-1:1;}movPaint();};
+  });
+  if(!MOV.shown)MOV.shown=ordStep();
+  movPaint();
+}
+
 /* ---------- render ---------- */
 
 function render(){
@@ -2043,6 +2199,7 @@ function render(){
   if(only)document.body.classList.add('only-one');
   drawAll(C);
   try{initOrders();}catch(e){console.warn('orders init',e);}
+  try{initInventory();}catch(e){console.warn('inventory init',e);}
   const f=document.getElementById('footRange');
   if(f)f.textContent='الفترة: '+labelDate(C.from)+' — '+labelDate(C.to)+' · '+C.days+' يوم';
   const s=document.getElementById('syncAt');

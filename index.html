@@ -409,7 +409,9 @@ table.tbl td.who small{display:block;direction:ltr;text-align:right;color:var(--
 .sub-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .sub-top h4{margin:0;font-size:13px;font-weight:600}
 .sub-top .st{margin-inline-start:auto}
-.card.sub.expiring{border-color:rgba(255,111,111,.45);background:linear-gradient(180deg,rgba(255,111,111,.09),rgba(255,111,111,.02))}
+.card.sub.sub-paid{border-color:rgba(62,230,164,.30)}
+.card.sub.sub-partial{border-color:rgba(245,201,94,.40);background:linear-gradient(180deg,rgba(245,201,94,.06),rgba(255,255,255,.008))}
+.card.sub.sub-unpaid{border-color:rgba(255,111,111,.48);background:linear-gradient(180deg,rgba(255,111,111,.09),rgba(255,111,111,.015))}
 .card.sub .sub-exp{display:inline-flex;margin:0 0 10px}
 .sub-amt{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:600;direction:ltr}
 .sub-amt small{font-size:11px;color:var(--dim2);font-family:'IBM Plex Sans Arabic',sans-serif;margin-inline-start:4px}
@@ -1743,9 +1745,13 @@ SEC.subs=function(C){
     const pct=s.amt?Math.min(1,s.paid/s.amt):0;
     const toIso=isoOf(s.to);
     const dl=/^\d{4}-\d{2}-\d{2}$/.test(toIso)?diffDays(TODAY,toIso):null;
-    const unpaid=/مش مدفوع|غير مدفوع|لم يتم الدفع|مأجل/.test(String(s.st));
+    const stTxt=String(s.st||'');
+    const state=/مش مدفوع|غير مدفوع|لم يتم الدفع/.test(stTxt)?'unpaid'
+      :(/جزئي|جزائي|جزا|باقي|متبقي/.test(stTxt)?'partial'
+      :(/مدفوع/.test(stTxt)?'paid':(s.left>0?'partial':'paid')));
+    const chipCls=state==='paid'?'good':(state==='partial'?'warn':'bad');
     const soon=dl!==null&&dl<=7;
-    return '<div class="card sub'+(soon?' expiring':'')+'"><div class="sub-top"><h4>'+esc(s.plan)+'</h4><span class="st chip '+(unpaid?'warn':(s.left>0?'warn':'good'))+'">'+esc(s.st)+'</span></div>'+
+    return '<div class="card sub sub-'+state+'"><div class="sub-top"><h4>'+esc(s.plan)+'</h4><span class="st chip '+chipCls+'">'+esc(s.st)+'</span></div>'+
       (soon?'<span class="chip bad sub-exp">'+(dl<0?'انتهى من '+N(Math.abs(dl))+' يوم':'بينتهي خلال '+N(dl)+' يوم')+'</span>':'')+
       '<div style="display:flex;align-items:center;gap:14px"><div class="sub-amt">'+N(s.amt)+'<small>ج</small></div>'+
       '<div style="margin-inline-start:auto">'+ringSVG(pct,'#3ee6a4',58,P(pct))+'</div></div>'+
@@ -2402,8 +2408,13 @@ function goalData(){
   const ads=(D.ads||[]).filter(a=>inWin(a.d)).reduce((s,a)=>s+a.sp,0)+
             (D.expenses||[]).filter(e=>inWin(e.d)&&isAds(e)&&!isTransfer(e)).reduce((s,e)=>s+e.amt,0);
   const oth=(D.expenses||[]).filter(e=>inWin(e.d)&&!isAds(e)&&!isTransfer(e)).reduce((s,e)=>s+e.amt,0);
-  const subsD=x=>{const p=(x.from||'').split('/');return p.length===3?p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0'):'';};
-  const subs=(D.subs||[]).filter(x=>inWin(subsD(x))).reduce((s,x)=>s+x.paid,0);
+  const subsEnd=x=>{const p=String(x.to||'').split('/');return p.length===3?p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0'):'';};
+  const subsUnpaid=x=>/مش مدفوع|غير مدفوع|لم يتم الدفع|مأجل/.test(String(x.st||''));
+  const subs=(D.subs||[]).filter(x=>{
+    if(subsUnpaid(x))return false;            /* مش مدفوع = صفر لحد ما يتدفع */
+    const end=subsEnd(x);
+    return !end||end>=st;                     /* العقد لسه شغال عند خط البداية */
+  }).reduce((s,x)=>s+(x.paid||0),0);
   const shipOfG=o=>outShip(o.g);
   const ship=del.filter(o=>shipOfG(o)!==null).reduce((s,o)=>s+shipOfG(o),0);
   const shipUnknown=del.filter(o=>shipOfG(o)===null).length;

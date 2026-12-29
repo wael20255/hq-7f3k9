@@ -1546,7 +1546,7 @@ SEC.profit=function(C){
   const maxMix=Math.max.apply(null,spendMix.map(x=>x.v).concat([1]));
   return '<section class="section" id="sec-profit">'+
   '<div class="sec-head"><div class="sec-num">04</div><div class="sec-titles"><h2>الربحية والمصروفات</h2><p>تاب مصروفات + orders + إعلانات · الحساب على التسليمات الفعلية</p></div>'+
-    '<div class="sec-meta"><span class="chip '+(C.net<0?'bad':'good')+'">الصافي <b>'+signed(C.net)+' ج</b></span><span class="chip">هامش <b>'+P(C.margin)+'</b></span><span class="chip">شحن <b>'+N(C.shipCost+C.retCost)+' ج</b></span>'+(C.shipUnknown?'<span class="chip bad">'+C.shipUnknown+' أوردر شحنه غير معروف</span>':'')+'</div></div>'+
+    '<div class="sec-meta"><span class="chip '+(C.net<0?'bad':'good')+'">الصافي <b>'+signed(C.net)+' ج</b></span><span class="chip">هامش <b>'+P(C.margin)+'</b></span><span class="chip">صافي المبيعات بس <b>'+signed(C.net-C.subsPaid)+' ج</b></span><span class="chip">شحن <b>'+N(C.shipCost+C.retCost)+' ج</b></span>'+(C.shipUnknown?'<span class="chip bad">'+C.shipUnknown+' أوردر شحنه غير معروف</span>':'')+'</div></div>'+
   '<div class="grid g21">'+
     '<div class="card"><div class="card-head"><div><div class="cl">P&amp;L WATERFALL</div><div class="ct">من الإيراد المسلّم للصافي</div></div>'+
       '<div class="r legend"><span><i style="background:#3ee6a4"></i>داخل</span><span><i style="background:#ff6f6f"></i>خارج</span></div></div>'+
@@ -1783,7 +1783,7 @@ function compute(from,to){
   const adsSpend=adsAuto+adsManual;
   const conv=sum(adsRows,a=>a.cv);
   const otherExp=sum(D.expenses.filter(e=>inR(e.d)&&e.ty.indexOf('إعلان')<0),e=>e.amt);
-  const subsIn=D.subs.filter(s=>{const p=(s.from||'').split('/');if(p.length!==3)return false;const d=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0');return inR(d)&&d>=START;});
+  const subsIn=D.subs.filter(s=>{const p=(s.from||'').split('/');if(p.length!==3)return false;const d=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0');return inR(d);});
   const shipOf=o=>o.sc===null||o.sc===undefined?null:o.sc;
   const shipCost=sum(del.filter(o=>shipOf(o)!==null),o=>shipOf(o));
   const shipUnknown=del.filter(o=>shipOf(o)===null).length;
@@ -1893,7 +1893,7 @@ function compute(from,to){
     prev:{orders:pos.length,value:sum(pos,o=>o.p),delivered:pos.filter(o=>o.s==='delivered').length,spend:prevSpend},
     wf:[
       {label:'إيراد مسلّم',value:revenue,kind:'total'},
-      {label:'اشتراكات',value:subsPaid,kind:'add'},
+      {label:'اشتراكات (مش مبيعات)',value:subsPaid,kind:'add'},
       {label:'تكلفة المنتج',value:-productCost,kind:'sub'},
       {label:'إعلانات',value:-adsSpend,kind:'sub'},
       {label:'تكلفة الشحن',value:-shipCost,kind:'sub'},
@@ -2404,7 +2404,7 @@ function load(){
   if(st) st.textContent='بيقرا الشيت…';
   window.getDataLive().then(function(data){
     D=data; TODAY=D.meta.today; START=D.meta.startDate||'';
-    if(START){D.ordersAll=data.orders.slice();D.orders=data.orders.filter(o=>o.d>=START);D.ads=data.ads.filter(a=>a.d>=START);D.expenses=data.expenses.filter(e=>e.d>=START);}
+    D.ordersAll=data.orders.slice();
     if(!state.from || state.preset!=='custom'){const r=presetRange(state.preset);state.from=r[0];state.to=r[1];}
     render();
     const s=document.getElementById('syncAt');

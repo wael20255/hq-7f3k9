@@ -113,6 +113,29 @@ a{color:inherit;text-decoration:none}
 
 /* ---------- layout ---------- */
 main{padding:22px 26px 60px;max-width:1640px}
+#shell{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:18px;align-items:start}
+#dreams{position:sticky;top:calc(var(--headH,78px) + 12px);min-width:0}
+@media (max-width:1180px){#shell{display:flex;flex-direction:column;gap:0}#app{order:1;min-width:0}#dreams{order:2;position:static}}
+/* ---------- dreams ---------- */
+.dreams-card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);border-radius:16px;padding:14px}
+.dreams-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.dreams-head h3{margin:0;font-size:13.5px;font-weight:600;color:var(--txt)}
+.dreams-head .dh-sub{font-family:'Space Grotesk',sans-serif;font-size:9px;letter-spacing:.16em;color:#5d6b7b;margin-inline-start:auto}
+.dream{position:relative;display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025);margin-bottom:9px}
+.dream:last-of-type{margin-bottom:0}
+.dream-ico{flex:0 0 38px;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);color:#9fb3c8}
+.dream-ico svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dream-body{min-width:0;flex:1}
+.dream-name{font-size:12.5px;color:var(--txt);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dream-goal{font-size:10.5px;color:var(--dim2);margin-top:3px}
+.dream-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:7px;overflow:hidden}
+.dream-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,rgba(62,230,164,.25),#3ee6a4);width:0}
+.dream-dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.04)}
+.dream-dot.on{background:#3ee6a4;box-shadow:0 0 9px rgba(62,230,164,.65)}
+.dream-dot.off{background:#ff6f6f;box-shadow:0 0 9px rgba(255,111,111,.45)}
+.dream.done{border-color:rgba(62,230,164,.32);background:rgba(62,230,164,.05)}
+.dream-foot{font-size:10px;color:#5d6b7b;margin-top:11px;line-height:1.5}
+@media (max-width:600px){#dreams{padding:0 13px 8px}.dreams-card{padding:12px}}
 .section{margin-bottom:38px;scroll-margin-top:calc(var(--headH,78px) + 10px)}
 .sec-head{display:flex;align-items:flex-end;gap:14px;margin:0 2px 14px;flex-wrap:wrap}
 .sec-num{
@@ -488,7 +511,7 @@ footer .sep{opacity:.4}
     <div class="goals" id="goals"></div>
   </header>
 
-  <main id="app"></main>
+  <main id="shell"><div id="app"></div><aside id="dreams"></aside></main>
 
   <footer>
     <span>المصدر: شيت <b style="color:#8e9cad">workflow course stop bot</b> — كل رقم هنا محسوب من صفوف الشيت نفسها، مش مكتوب بإيد.</span>
@@ -2241,6 +2264,39 @@ function renderGoals(){
   document.documentElement.style.setProperty('--headH',h+'px');
 }
 
+/* ================= dreams ================= */
+const DREAMS=[
+  {name:'عمرة ليا أنا وأمي', icon:'kaaba', done:false, goal:null},
+  {name:'العربية', icon:'car', done:false, goal:null},
+  {name:'الشقة', icon:'house', done:false, goal:null}
+];
+const DICON={
+  kaaba:'<svg viewBox="0 0 24 24"><path d="M12 3.2 20 7v10l-8 3.8L4 17V7z"/><path d="M4 7l8 3.8L20 7"/><path d="M12 10.8v10"/><path d="M7.2 5.1 15.2 8.9"/></svg>',
+  car:'<svg viewBox="0 0 24 24"><path d="M4 15.5h16"/><path d="M5.5 15.5 7 9.6a2 2 0 0 1 1.9-1.5h6.2A2 2 0 0 1 17 9.6l1.5 5.9"/><path d="M4 15.5V18h2.6"/><path d="M20 15.5V18h-2.6"/><circle cx="7.3" cy="17.4" r="1.6"/><circle cx="16.7" cy="17.4" r="1.6"/></svg>',
+  house:'<svg viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6"/><path d="M6.2 9.4V19h11.6V9.4"/><path d="M10 19v-4.2h4V19"/></svg>'
+};
+function renderDreams(){
+  const box=document.getElementById('dreams'); if(!box)return;
+  const cards=DREAMS.map(d=>{
+    const goalLine=d.goal?('الهدف: '+N(d.goal)+' ج'):'الهدف: حدّد المبلغ';
+    const pct=d.goal?Math.max(0,Math.min(1,(d.saved||0)/d.goal)):0;
+    return '<div class="dream'+(d.done?' done':'')+'">'+
+      '<span class="dream-ico">'+(DICON[d.icon]||'')+'</span>'+
+      '<div class="dream-body">'+
+        '<div class="dream-name">'+esc(d.name)+'</div>'+
+        '<div class="dream-goal">'+goalLine+'</div>'+
+        '<div class="dream-bar"><i style="width:'+(pct*100).toFixed(0)+'%"></i></div>'+
+      '</div>'+
+      '<span class="dream-dot '+(d.done?'on':'off')+'" title="'+(d.done?'اتحقق':'لسه')+'"></span>'+
+    '</div>';
+  }).join('');
+  box.innerHTML='<div class="dreams-card">'+
+    '<div class="dreams-head"><h3>أحلامي</h3><span class="dh-sub">DREAMS</span></div>'+
+    cards+
+    '<div class="dream-foot">الأخضر = اتحقق · الأحمر = لسه. أول ما تحدد مبلغ أي حلم، الشريط بيبدأ يتحرك لوحده.</div>'+
+  '</div>';
+}
+
 /* ---------- render ---------- */
 
 function render(){
@@ -2252,6 +2308,7 @@ function render(){
   order.forEach(k=>{if(!only||only===k||only==='all'){if(SEC[k])html+=SEC[k](C);}});
   document.getElementById('app').innerHTML=html;
   try{renderGoals();}catch(e){console.warn('goals',e);}
+  try{renderDreams();}catch(e){console.warn('dreams',e);}
   if(only)document.body.classList.add('only-one');
   drawAll(C);
   try{initOrders();}catch(e){console.warn('orders init',e);}

@@ -122,12 +122,12 @@ main{padding:22px 26px 60px;max-width:1640px}
 .dreams-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .dreams-head h3{margin:0;font-size:13.5px;font-weight:600;color:var(--txt)}
 .dreams-head .dh-sub{font-family:'Space Grotesk',sans-serif;font-size:9px;letter-spacing:.16em;color:#5d6b7b;margin-inline-start:auto}
-.dream{position:relative;display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025);margin-bottom:9px}
+.dream{position:relative;display:flex;align-items:center;gap:12px;padding:13px 13px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025);margin-bottom:9px}
 .dream:last-of-type{margin-bottom:0}
-.dream-ico{flex:0 0 38px;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);color:#9fb3c8}
+.dream-ico{flex:0 0 42px;width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);color:#9fb3c8}
 .dream-ico svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .dream-body{min-width:0;flex:1}
-.dream-name{font-size:12.5px;color:var(--txt);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dream-name{font-size:13px;color:var(--txt);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dream-goal{font-size:10.5px;color:var(--dim2);margin-top:3px}
 .dream-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:7px;overflow:hidden}
 .dream-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,rgba(62,230,164,.25),#3ee6a4);width:0}
@@ -2267,14 +2267,16 @@ function renderGoals(){
 
 /* ================= dreams ================= */
 const DREAMS=[
-  {name:'عمرة ليا أنا وأمي', icon:'kaaba', done:false, goal:null},
-  {name:'العربية', icon:'car', done:false, goal:null},
-  {name:'الشقة', icon:'house', done:false, goal:null}
+  {name:'عمرة ليا أنا وأمي', icon:'kaaba', done:false},
+  {name:'العربية', icon:'car', done:false},
+  {name:'شركة MBA', icon:'brief', done:false},
+  {name:'الشقة', icon:'house', done:false}
 ];
 const DICON={
   kaaba:'<svg viewBox="0 0 24 24"><path d="M12 3.2 20 7v10l-8 3.8L4 17V7z"/><path d="M4 7l8 3.8L20 7"/><path d="M12 10.8v10"/><path d="M7.2 5.1 15.2 8.9"/></svg>',
   car:'<svg viewBox="0 0 24 24"><path d="M4 15.5h16"/><path d="M5.5 15.5 7 9.6a2 2 0 0 1 1.9-1.5h6.2A2 2 0 0 1 17 9.6l1.5 5.9"/><path d="M4 15.5V18h2.6"/><path d="M20 15.5V18h-2.6"/><circle cx="7.3" cy="17.4" r="1.6"/><circle cx="16.7" cy="17.4" r="1.6"/></svg>',
-  house:'<svg viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6"/><path d="M6.2 9.4V19h11.6V9.4"/><path d="M10 19v-4.2h4V19"/></svg>'
+  house:'<svg viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6"/><path d="M6.2 9.4V19h11.6V9.4"/><path d="M10 19v-4.2h4V19"/></svg>',
+  brief:'<svg viewBox="0 0 24 24"><rect x="3.2" y="8.4" width="17.6" height="10.4" rx="2.2"/><path d="M9 8.4V6.6a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 6.6v1.8"/><path d="M3.2 13h17.6"/><path d="M10.6 13v1.8h2.8V13"/></svg>'
 };
 function renderDreams(){
   const box=document.getElementById('dreams'); if(!box)return;

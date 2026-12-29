@@ -2228,13 +2228,14 @@ function renderGoals(){
   const box=document.getElementById('goals'); if(!box)return;
   if(!D){box.innerHTML='';return;}
   const g=goalData();
-  const S1=5000000,S3=1500000;
+  const S1=10000000,S3=2500000;
+  const margin=g.rev>0?g.net/g.rev:null;
   box.innerHTML=
     goalCard('مبيعات ٢٠٢٧',g.rev,S1,'#3ee6a4','من '+N(S1)+' · فاضل '+N(Math.max(0,S1-g.rev)),
       g.delivered+' أوردر مسلّم من خط البداية ('+shortDate(START||TODAY)+') = '+N(g.rev)+' ج')+
     goalCard('تسديد الدين',g.paid,g.debt||1,'#5b9dff','اتسدد '+N(g.paid)+' · الباقي '+N(g.rem),
       'إجمالي الدين '+N(g.debt)+' ج · اتسدد '+N(g.paid)+' · الباقي '+N(g.rem))+
-    goalCard('صافي ربح ٢٠٢٧',g.net,S3,'#f5c95e','من '+N(S3)+' · فاضل '+N(Math.max(0,S3-g.net)),
+    goalCard('صافي ربح ٢٠٢٧',g.net,S3,'#f5c95e','فاضل '+N(Math.max(0,S3-g.net))+' · الهامش '+(margin==null?'—':P(margin)),
       'إيراد مسلّم '+N(g.rev)+' + اشتراكات '+N(g.subs)+' − تكلفة منتج '+N(g.prod)+' − إعلانات '+N(g.ads)+' − مصروفات '+N(g.oth)+' = '+signed(g.net)+' ج');
   const h=(document.querySelector('.topbar')||{}).offsetHeight||78;
   document.documentElement.style.setProperty('--headH',h+'px');

@@ -568,6 +568,12 @@ function dstr(v) {
 
 function pad(x) { return ('0' + x).slice(-2); }
 
+function numOr(v) {
+  var s = S(v);
+  if (s === '') return null;
+  return num(v);
+}
+
 function hourOf(v, iso) {
   if (v instanceof Date) return v.getHours();
   var m = S(iso).match(/T(\d{2}):/);

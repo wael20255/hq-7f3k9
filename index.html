@@ -1843,7 +1843,7 @@ function ordList(withStatus){
   const q=ORD.q.trim().toLowerCase();
   const out=ordAll().filter(o=>{
     if(!ordMatch(o,q))return false;
-    if(withStatus&&ORD.st.length&&ORD.st.indexOf(o.s)<0)return false;
+    if(withStatus&&ORD.st.length&&ORD.st.indexOf(ST.hasOwnProperty(o.s)?o.s:'')<0)return false;
     return true;
   });
   const k=ORD.sort,dir=ORD.dir;
@@ -1870,7 +1870,7 @@ function ordRowHTML(o){
     '<td class="wide" data-label="العرض">'+esc(o.o||'—')+'</td>'+
     '<td data-label="المحافظة">'+esc(o.g||'—')+'</td>'+
     '<td class="n" data-label="القيمة">'+N(o.p)+'</td>'+
-    '<td data-label="الحالة">'+pill(o.s)+'</td>'+
+    '<td data-label="الحالة">'+(ST.hasOwnProperty(o.s)?pill(o.s):(o.st?'<span class="pill none">'+esc(o.st)+'</span>':pill('')))+'</td>'+
   '</tr>';
 }
 function ordPaint(){
@@ -1882,7 +1882,7 @@ function ordPaint(){
   const chipsEl=document.getElementById('ordChips');
   if(chipsEl){
     const noSt=ordList(false),cnt={};
-    noSt.forEach(o=>{cnt[o.s]=(cnt[o.s]||0)+1;});
+    noSt.forEach(o=>{const k=ST.hasOwnProperty(o.s)?o.s:'';cnt[k]=(cnt[k]||0)+1;});
     let h='<button type="button" data-all="1" class="'+(ORD.st.length?'':'on')+'">الكل <b>'+N(noSt.length)+'</b></button>';
     [['delivered','مسلّم'],['shipped','مشحون'],['returned','مرتجع'],['postponed','مؤجل'],['','من غير حالة']].forEach(d=>{
       h+='<button type="button" data-st="'+d[0]+'" class="'+(ORD.st.indexOf(d[0])>=0?'on':'')+'">'+d[1]+' <b>'+N(cnt[d[0]]||0)+'</b></button>';

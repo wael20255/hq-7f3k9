@@ -2272,10 +2272,14 @@ function goalData(){
   const rev=del.reduce((s,o)=>s+o.p,0);
   const ocm={};(D.offerCosts||[]).forEach(x=>{ocm[x.name]=x.cost;});
   const prod=del.reduce((s,o)=>s+(ocm[o.o]!==undefined?ocm[o.o]:(COST[o.o]||0)),0);
-  const isAds=e=>String(e.ty||'').indexOf('إعلان')>=0;
-  const ads=(D.ads||[]).reduce((s,a)=>s+a.sp,0)+(D.expenses||[]).filter(isAds).reduce((s,e)=>s+e.amt,0);
-  const oth=(D.expenses||[]).filter(e=>!isAds(e)).reduce((s,e)=>s+e.amt,0);
-  const subs=(D.subs||[]).reduce((s,x)=>s+x.paid,0);
+  const inWin=d=>!st||!d||d>=st;
+  const isAds=e=>String(e.ty||'').indexOf('إعلان')>=0&&String(e.ty).trim()!=='إعلانات';
+  const isTransfer=e=>String(e.ty||'').trim()==='إعلانات';
+  const ads=(D.ads||[]).filter(a=>inWin(a.d)).reduce((s,a)=>s+a.sp,0)+
+            (D.expenses||[]).filter(e=>inWin(e.d)&&isAds(e)&&!isTransfer(e)).reduce((s,e)=>s+e.amt,0);
+  const oth=(D.expenses||[]).filter(e=>inWin(e.d)&&!isAds(e)&&!isTransfer(e)).reduce((s,e)=>s+e.amt,0);
+  const subsD=x=>{const p=(x.from||'').split('/');return p.length===3?p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0'):'';};
+  const subs=(D.subs||[]).filter(x=>inWin(subsD(x))).reduce((s,x)=>s+x.paid,0);
   const ship=del.reduce((s,o)=>s+(o.sc||0),0);
   const shipUnknown=del.filter(o=>o.sc===null||o.sc===undefined).length;
   const retc=all.filter(o=>o.s==='returned'&&o.d>=st).reduce((s,o)=>s+(o.rc||0),0);

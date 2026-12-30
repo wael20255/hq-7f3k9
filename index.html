@@ -1092,6 +1092,22 @@ return function () {
     data.meta.startFallback = !sd;
     data.meta.startDate = sd || (String(data.meta.today).slice(0, 7) + '-01');
     data.cash = readCash(tabs['\u0627\u0644\u0643\u0627\u0634 \u0641\u0644\u0648'] || []);
+    /* New cash outflows are logged in مصروفات. The cashflow ledger remains the source for opening totals and debt payments. */
+    var cashStart = data.cash.ledger.length ? data.cash.ledger.reduce(function (first, row) { return !first || row.d < first ? row.d : first; }, '') : data.meta.today;
+    var currentExpenseRows = (data.expenses || []).filter(function (e) { return e.d >= cashStart && e.d <= data.meta.today; });
+    var sumExpense = function (rows) { return rows.reduce(function (total, e) { return total + (e.amt || 0); }, 0); };
+    var personalRows = currentExpenseRows.filter(function (e) { return String(e.ty || '').trim() === '\u0645\u0635\u0627\u0631\u064a\u0641 \u0634\u062e\u0635\u064a\u0629'; });
+    var adTransferRows = currentExpenseRows.filter(function (e) { return String(e.ty || '').trim() === '\u0625\u0639\u0644\u0627\u0646\u0627\u062a'; });
+    var workRows = currentExpenseRows.filter(function (e) {
+      var type = String(e.ty || '').trim();
+      return type !== '\u0645\u0635\u0627\u0631\u064a\u0641 \u0634\u062e\u0635\u064a\u0629' && type !== '\u0625\u0639\u0644\u0627\u0646\u0627\u062a';
+    });
+    data.cash.expensePersonal = sumExpense(personalRows);
+    data.cash.paidAds = sumExpense(adTransferRows);
+    data.cash.expenseWork = sumExpense(workRows);
+    data.cash.personal += data.cash.expensePersonal;
+    data.cash.toWork += data.cash.expenseWork;
+    data.cash.inHand = Math.round((data.cash.totalIn - data.cash.toWork - data.cash.toDebts - data.cash.personal - data.cash.paidAds) * 100) / 100;
     data.transit = readTransit(tabs['\u0641\u064a \u0627\u0644\u0637\u0631\u064a\u0642'] || []);
     return data;
   });
@@ -1761,10 +1777,11 @@ SEC.cashflow=function(C){
       '<div class="kv mt">'+
         row('إجمالي اللي دخل',k.totalIn||0,'#5b9dff')+
         row('اللي راح للشغل',k.toWork||0,'#3ee6a4')+
+        row('مدفوعات حساب الإعلانات',k.paidAds||0,'#ff9f45')+
         row('اللي اتدفع دين',k.toDebts||0,'#ff9f45')+
         row('مصاريف شخصية',k.personal||0,'#a78bfa')+
       '</div>'+
-      '<div class="note">«في إيدي» = الداخل − للشغل − للدين − مصروف شخصي. محسوبة في الشيت، والصفحة بتقراها زي ما هي.</div></div>'+
+      '<div class="note">«في إيدي» = إجمالي اللي دخل − للشغل − تحويلات حساب الإعلانات − للدين − مصاريف شخصية. المصاريف الشخصية وتحويلات الإعلانات ومصروفات الشغل بتتجمع من تاب «مصروفات» من بداية سجل الكاش فلو.</div></div>'+
     '<div class="card"><div class="card-head"><div><div class="cl">DEBTS</div><div class="ct">الديون — المدفوع والمتبقي</div></div></div>'+
       bars+
       '<div class="kv mt"><div class="row"><span>إجمالي الدين</span><b style="color:#ff9f45">'+N(k.debt||0)+' ج</b></div>'+
